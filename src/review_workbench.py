@@ -1,4 +1,5 @@
 
+from .ai_review_assistant import generate_follow_up_question
 from .human_review import record_review
 from .review_storage import save_review
 
@@ -39,6 +40,20 @@ def review_report_interactively(report):
             else:
                 print(f"  {document}: {value}")
 
+        # Optional AI assistance: suggest a follow-up question.
+        # The AI never changes evidence or makes review decisions.
+        suggestion = generate_follow_up_question(
+            field=item["field"],
+            status=item["status"],
+            sources=item["sources"]
+        )
+
+        if suggestion:
+            print("\n--- OPTIONAL AI REVIEW SUGGESTION ---")
+            print(suggestion)
+            print("AI suggestions are advisory only.")
+            print("The human reviewer must make the final decision.")
+
         print("\nChoose a decision:")
         print("1. APPROVED")
         print("2. NEEDS FOLLOW-UP")
@@ -76,7 +91,9 @@ def review_report_interactively(report):
 
         while not explanation:
             print("Explanation is required.")
-            explanation = input("Enter explanation: ").strip()
+            explanation = input(
+                "Enter explanation: "
+            ).strip()
 
         review = record_review(
             field=item["field"],
