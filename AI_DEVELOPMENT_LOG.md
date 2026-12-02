@@ -1,60 +1,90 @@
 
 # SourceVerify — AI-Assisted Development Log
 
-## 1. Purpose
+## 1. Project Overview
 
-This document describes how generative AI assisted the development of SourceVerify, the major implementation decisions, problems encountered, and how the resulting software was validated.
+**Project:** SourceVerify  
+**Course:** CEN4010 — Principles of Software Engineering  
+**Developer:** Jake Vandergrift  
+**Repository:** https://github.com/Jakers2919/SourceVerify
 
-It distinguishes between:
+SourceVerify is a Python-based academic prototype designed to identify and organize discrepancies between structured legal intake documents.
 
-1. AI used as a development assistant.
-2. The optional AI feature implemented inside SourceVerify.
+The application compares source information, identifies conflicts, preserves evidence references, supports human review, and exports structured reports.
 
-These are separate uses of artificial intelligence.
+AI assistance was used throughout the software development process to support planning, implementation, debugging, testing, and documentation.
 
-## 2. AI Tools Used During Development
+The developer remained responsible for reviewing the proposed implementation, executing tests, evaluating results, and maintaining the project repository.
 
-ChatGPT was used as a development assistant for:
+## 2. AI Tools and Their Roles
 
-- Planning incremental implementation steps
-- Proposing Python code and module organization
-- Generating candidate unit tests
-- Explaining programming errors and suggesting corrections
-- Designing the optional AI integration
-- Drafting technical documentation
-- Identifying gaps against assignment requirements
-- Preparing testing and validation documentation
+### ChatGPT
 
-The student developer used Visual Studio Code to implement the project, run commands, inspect results, and manage the GitHub repository.
+ChatGPT was used to assist with:
 
-AI-generated suggestions were not treated as proof that the software worked.
+- Project planning and scope definition
+- Software requirements
+- Architecture design
+- Python implementation
+- Debugging and troubleshooting
+- Automated test development
+- Git and GitHub workflow guidance
+- Documentation and report preparation
+- Identifying limitations and future improvements
 
-## 3. Development Approach
+AI-generated suggestions were treated as development candidates rather than independently verified results.
 
-SourceVerify was developed through small implementation iterations rather than generating the entire application in one step.
+### Optional OpenAI API Integration
 
-The development workflow generally followed:
+SourceVerify also includes an optional AI assistant within the prototype.
 
-1. Identify the next required capability.
-2. Use ChatGPT to propose an implementation.
-3. Add or update the proposed code in Visual Studio Code.
-4. Run automated tests locally.
-5. Inspect the results and identify failures.
-6. Apply corrections.
-7. Repeat testing until the implementation passes.
-8. Commit completed changes to GitHub.
+The assistant can suggest follow-up questions for discrepancies identified by the deterministic comparison system.
 
-This process allowed individual components to be implemented and validated incrementally.
+This functionality is disabled by default.
 
-## 4. Major Implementation Decisions
+The integration was tested using mocked API responses.
 
-### 4.1 Deterministic Conflict Detection
+No live API evaluation or measured AI accuracy is claimed.
 
-SourceVerify uses rule-based comparisons to classify extracted information.
+## 3. Development Process
 
-This approach was selected because the prototype requires predictable and explainable discrepancy detection.
+### Phase 1 — Problem Definition
 
-The conflict detector identifies:
+The project began with a proposed legal intake workflow involving inconsistent information across multiple documents.
+
+AI assistance helped refine the problem statement, identify intended stakeholders, and define a focused prototype.
+
+The resulting scope emphasized discrepancy detection and human review rather than automatic legal decision-making.
+
+Publicly available industry information was used as secondary context.
+
+No direct stakeholder interviews or law-office pilots were completed.
+
+### Phase 2 — Requirements and Architecture
+
+AI assistance supported the development of functional requirements, nonfunctional requirements, and a modular architecture.
+
+The architecture separated:
+
+- Document reading
+- Discrepancy detection
+- Report generation
+- Human review
+- Review history
+- JSON exporting
+- Optional AI assistance
+
+The modular structure was selected to support maintainability, testing, and traceability.
+
+### Phase 3 — Core Implementation
+
+AI-assisted development supported the creation and revision of Python modules for processing structured text documents.
+
+The implementation extracts labeled information, preserves source references, and compares corresponding fields.
+
+The comparison system uses deterministic rules rather than relying on an AI model to decide which source is correct.
+
+The supported classifications are:
 
 - CONFLICT
 - MISSING INFORMATION
@@ -62,263 +92,241 @@ The conflict detector identifies:
 - CONSISTENT
 - SINGLE SOURCE
 
-The detector does not use an external AI model to determine classifications.
+### Phase 4 — Human Review Workflow
 
-This separation makes the core analysis testable without an internet connection or API key.
+AI assistance supported implementation of the interactive review workflow.
 
-### 4.2 Human Review
-
-Flagged information requires an explicit human review decision.
-
-Reviewers can select:
+The application allows a reviewer to inspect flagged information and record one of three decisions:
 
 - APPROVED
 - NEEDS FOLLOW-UP
 - REJECTED
 
-The application requires reviewer identification and explanations.
+Reviewer names and explanations are required.
 
-An approved decision also requires an approved value.
+Approved decisions also require an approved value.
 
-The system does not automatically determine which conflicting source is correct.
+These controls help distinguish automatically detected discrepancies from human decisions.
 
-### 4.3 Source Traceability
+### Phase 5 — Persistence and Reporting
 
-SourceVerify preserves source document names and original line numbers.
+The implementation was extended to support local JSON-based review history and report exporting.
 
-This allows reviewers to locate the evidence behind each classification.
+The exported report includes analysis results, source evidence, and human review information.
 
-Source references are retained through the analysis and reporting workflow.
+Generated review files are excluded from Git version control.
 
-### 4.4 JSON Storage and Reporting
+The persistence approach is appropriate for a local academic demonstration but is not intended for production legal records.
 
-The application saves review decisions in local JSON storage and exports a structured case report.
+### Phase 6 — Optional AI Assistant
 
-The exported report contains analysis results, source evidence, and recorded human decisions.
+An optional AI assistant was added to suggest follow-up questions for flagged information.
 
-This approach provides a simple persistence mechanism suitable for the academic prototype.
+The integration uses the OpenAI Responses API when enabled and configured.
 
-It is not intended to replace secure production database storage.
+The feature is disabled by default.
 
-## 5. Optional AI Review Assistant
+The core review workflow remains functional without API access.
 
-An optional AI review assistant was added after the core deterministic workflow had been implemented and tested.
+The integration was tested using mocked responses to avoid unnecessary API requests and charges.
 
-The assistant is implemented in:
+The assistant does not automatically resolve discrepancies or approve information.
 
-`src/ai_review_assistant.py`
+### Phase 7 — Automated Testing
 
-It is integrated into:
+AI assistance supported the development and refinement of automated tests using Python's unittest framework.
 
-`src/review_workbench.py`
+The tests cover:
 
-### Purpose
+- Document reading
+- Discrepancy detection
+- Classification behavior
+- Source traceability
+- Report generation
+- Reviewer input validation
+- Review history
+- JSON exporting
+- Optional AI behavior
+- Workbench integration
 
-The assistant can suggest one neutral follow-up question about a flagged discrepancy.
+Tests were executed locally to verify the implementation.
 
-For example, when two documents contain different incident dates, the assistant may suggest a question that helps the reviewer determine what additional evidence should be checked.
+### Phase 8 — Documentation and Repository Preparation
 
-The AI assistant does not:
+AI assistance supported preparation and revision of:
 
-- Classify discrepancies
-- Determine which source is correct
-- Automatically approve information
-- Automatically reject information
-- Modify source evidence
-- Provide legal advice
-- Replace human review decisions
+- README.md
+- REQUIREMENTS.md
+- ARCHITECTURE.md
+- STAKEHOLDER_RESEARCH.md
+- docs/TEST_RESULTS.md
+- docs/FINAL_REPORT_DRAFT.md
 
-### Configuration
+Git was used to maintain the project repository and record implementation and documentation changes.
 
-The AI feature is disabled by default.
+The repository was published to GitHub.
 
-It requires:
+## 4. Validation Evidence
 
-`SOURCEVERIFY_ENABLE_AI=1`
+### Automated Tests
 
-A live request also requires:
+The final verified test command was:
 
-`OPENAI_API_KEY`
-
-The implementation uses the OpenAI Responses API with the configured `gpt-4.1-mini` model.
-
-### AI Prompt Design
-
-The request provides the flagged field, discrepancy classification, and source evidence.
-
-Instructions request a short, neutral follow-up question.
-
-The prompt instructs the model not to invent evidence, make legal determinations, or decide which document is correct.
-
-Document content is treated as untrusted input.
-
-These prompt instructions reduce the intended scope of AI behavior but do not guarantee model accuracy or safety.
-
-### Failure Handling
-
-The AI integration was designed so that the core workflow does not depend on the external API.
-
-If AI is disabled, no suggestion is requested.
-
-If the API key is missing or a supported request error occurs, the application continues without an AI suggestion.
-
-This preserves the human review workflow when the optional service is unavailable.
-
-## 6. Debugging and Corrections
-
-AI-assisted development included testing and correcting errors rather than accepting generated code without verification.
-
-### AI Workbench Integration Test Error
-
-During development, two AI-workbench integration tests initially failed.
-
-The tests attempted to access a `ReviewDecision` object using dictionary-style indexing.
-
-The resulting error was:
-
-```text
-TypeError: 'ReviewDecision' object is not subscriptable
+```bash
+python3 -m unittest discover -s tests -v
 ```
 
-The problem was in the test code's assumptions about the returned object.
-
-The tests were corrected to use the appropriate object attributes.
-
-After the correction, the complete test suite was rerun successfully.
-
-This example demonstrates why AI-generated code and tests require execution and verification.
-
-## 7. Validation Performed
-
-The prototype was tested using Python's unittest framework and synthetic case documents.
-
-The latest verified test run completed:
-
-- 45 automated tests
-- 45 passing tests
-- 0 failures
-- 0 errors
-
-The verified terminal result was:
+Observed result:
 
 ```text
-Ran 45 tests in 0.025s
+Ran 45 tests
 
 OK
 ```
 
-### Core Workflow Validation
+**Results:**
 
-The application was executed interactively using:
+- Total tests: 45
+- Passed: 45
+- Failures: 0
+- Errors: 0
+
+These results demonstrate that the implemented behaviors passed the available automated tests.
+
+They do not establish production readiness.
+
+### End-to-End Demonstration
+
+The application was executed using:
 
 ```bash
 python3 -m src.main
 ```
 
-Observed demonstration results:
+The demonstration used two synthetic documents.
 
-- 6 fields analyzed
-- 3 fields requiring human review
-- 3 consistent fields
-- 3 human review decisions recorded
-- JSON report exported successfully
+Six fields were analyzed.
 
-The three flagged fields were:
+Three fields were consistent, and three required review.
 
-1. Incident date — CONFLICT
-2. Injury description — MISSING INFORMATION
-3. Incident time — UNCERTAIN
+The identified discrepancies were:
 
-### Optional AI Validation
+| Field | Classification | Evidence |
+|---|---|---|
+| Incident Date | CONFLICT | May 12, 2026 versus May 14, 2026 |
+| Injury Description | MISSING INFORMATION | Empty value versus Back pain |
+| Incident Time | UNCERTAIN | Unknown versus 3:30 PM |
 
-Five automated tests cover the AI assistant.
+The reviewer recorded three NEEDS FOLLOW-UP decisions with explanations.
 
-Two additional tests cover AI integration with the human review workbench.
+The application saved review history and generated a JSON report.
 
-These seven tests use mocked API responses.
+### AI Integration Testing
 
-The tests verify:
+The optional AI assistant was tested using mocked API responses.
 
-- AI is disabled by default
-- Missing API credentials are handled
-- Synthetic evidence is included in the request
-- Simulated successful responses return suggestions
-- Empty responses are handled
-- Simulated suggestions appear in the workbench
-- Human review continues without an AI suggestion
+Testing included AI configuration handling, response processing, and integration with the human review workflow.
 
-The application was also tested with AI enabled but no API key.
+No live API performance, reliability, or accuracy claims are made.
 
-It displayed:
+## 5. Human Review of AI-Assisted Work
 
-```text
-AI assistant unavailable: OPENAI_API_KEY is missing.
-```
+The development process included reviewing AI-generated suggestions against the intended requirements and observed application behavior.
 
-The core workflow remained operational.
+Validation activities included:
 
-**No live OpenAI API request was performed during the documented validation.**
+- Running automated tests
+- Checking terminal output
+- Correcting implementation and execution issues
+- Verifying source traceability
+- Testing reviewer input validation
+- Inspecting exported JSON reports
+- Confirming Git repository synchronization
+- Revising documentation to reflect the implemented prototype
 
-Therefore, these tests do not establish the accuracy, quality, or reliability of live model-generated suggestions.
+AI-generated content was not treated as proof of correctness.
 
-Detailed results are recorded in:
+Observed application behavior and test results were used as the basis for validation claims.
 
-`docs/TEST_RESULTS.md`
+## 6. Responsible AI Use
 
-## 8. Human Responsibility
+Several safeguards were incorporated into the project.
 
-AI-generated code and documentation were treated as development suggestions rather than independently verified solutions.
+### Human Authority
 
-The student developer remains responsible for:
+The system does not automatically determine which document is correct.
 
-- Understanding the implemented behavior
-- Reviewing code and design decisions
-- Running and interpreting tests
-- Verifying outputs
-- Correcting errors
-- Maintaining the GitHub repository
-- Preparing the final submission
+Reviewers remain responsible for decisions about flagged information.
 
-Automated tests support claims about tested behavior but do not establish production readiness.
+### Explainability
 
-## 9. Known Limitations
+The core discrepancy detection process uses defined comparison rules.
 
-- Document parsing is limited to structured text.
-- Field comparisons use deterministic normalization.
-- Matching values are not independently verified facts.
-- The optional AI feature has not been validated using live API responses.
-- AI suggestions may be incomplete, misleading, or inaccurate.
-- No real client data was used.
-- No real law-office pilot was conducted.
-- No direct stakeholder usability study was completed.
-- The prototype does not implement production authentication or secure database storage.
-- The system has not undergone production security testing.
-- The application is not ready for production legal use.
+### Source Traceability
 
-## 10. Future Development
+The application preserves source filenames and line numbers so reviewers can inspect original evidence.
 
-Potential improvements include:
+### Privacy
 
-- AI-assisted extraction from unstructured documents
-- PDF and Word document support
-- Additional source-attribution validation
-- Expanded exception and security testing
-- Reviewer authentication
-- Database-backed persistence
+The demonstration uses synthetic case documents rather than confidential client records.
+
+### Optional AI Functionality
+
+The AI assistant is disabled by default.
+
+The primary workflow does not depend on AI-generated output.
+
+### Honest Validation Claims
+
+The project distinguishes between:
+
+- Implemented functionality
+- Automated test results
+- Mocked AI integration tests
+- Proposed future improvements
+- Unvalidated real-world use
+
+## 7. Known Limitations
+
+The current prototype has several limitations:
+
+- Structured text documents are required.
+- PDF and Word ingestion are not implemented.
+- Field extraction relies on labeled information.
+- The comparison engine does not independently verify factual accuracy.
+- The optional AI assistant has not been evaluated through live API calls.
+- No real-law-office pilot has been completed.
+- No measured time savings or error reductions are claimed.
+- Production authentication, encryption, and database controls are not implemented.
+
+These limitations are documented rather than presented as completed capabilities.
+
+## 8. Future Development
+
+Potential future improvements include:
+
+- PDF and Word ingestion
+- Unstructured document extraction
 - A graphical review interface
-- Live AI response evaluation using appropriate synthetic data
-- Evaluation with authorized stakeholders
+- Secure authentication and access controls
+- Database-backed case management
+- Expanded automated testing
+- Real stakeholder interviews
+- Controlled usability evaluations
+- Live AI evaluation with appropriate safeguards
 
-Any expanded AI functionality would require additional testing for hallucinations, unsupported claims, prompt injection, source attribution, and privacy risks.
+These improvements are outside the implemented prototype.
 
-## 11. Development Conclusion
+## 9. Final Reflection
 
-Generative AI supported SourceVerify's planning, implementation, debugging, testing, and documentation.
+AI assistance helped accelerate the development of SourceVerify by supporting implementation planning, code generation, testing, debugging, and documentation.
 
-The resulting prototype combines deterministic discrepancy detection with an optional AI-assisted follow-up question feature.
+The project also demonstrated why AI-generated suggestions require verification.
 
-The core workflow remains explainable and operational without external AI services.
+A working prototype must be evaluated through actual execution, automated tests, inspection of outputs, and clear documentation of limitations.
 
-The 45 passing automated tests and successful synthetic end-to-end demonstrations provide evidence of functionality within the tested scope.
+SourceVerify combines deterministic discrepancy detection with human review and optional AI-assisted follow-up suggestions.
 
-The project demonstrates an iterative AI-assisted software engineering process in which implementation decisions, validation, and final responsibility remain with the student developer.
+The final result is a bounded academic prototype with 45 passing automated tests and a demonstrated end-to-end workflow.
+
+The developer remains responsible for the implementation, evidence, and submitted project materials.

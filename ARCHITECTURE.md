@@ -1,375 +1,379 @@
 
 # SourceVerify — System Architecture
 
-## 1. Overview
+## 1. Architecture Overview
 
-SourceVerify is a modular Python prototype designed to identify inconsistent, missing, and uncertain information across structured law-office intake documents and support human review.
+SourceVerify is a modular Python prototype designed to detect and review discrepancies between structured legal intake documents.
 
-The system uses deterministic, rule-based comparisons to classify extracted facts.
+The system uses deterministic comparison rules to identify potential inconsistencies, preserves source references, and requires human review before a discrepancy is considered resolved.
 
-An optional AI review assistant can generate neutral follow-up questions about flagged information. The AI assistant does not perform discrepancy classification or make legal decisions.
+An optional AI assistant can suggest follow-up questions, but it does not make final review decisions.
 
-The architecture prioritizes source traceability, explainable results, modularity, and human oversight.
+The architecture separates document processing, discrepancy detection, review management, data storage, and report generation.
 
-## 2. Architecture
+## 2. Architecture Goals
 
-SourceVerify follows a sequential processing workflow with an optional AI assistance step:
+The system was designed to support:
 
-1. Document ingestion
-2. Fact extraction
-3. Conflict detection
-4. Review report generation
-5. Optional AI follow-up suggestion
-6. Human review
-7. Review history storage
-8. JSON report export
+- Clear separation of responsibilities
+- Explainable discrepancy detection
+- Source traceability
+- Human oversight
+- Testable components
+- Reproducible execution
+- Minimal external dependencies
+- Future extensibility
 
-The core workflow operates independently of the AI assistant.
+The implementation prioritizes a reliable, bounded prototype rather than a production-ready legal platform.
 
-## 3. System Workflow
+## 3. System Architecture Diagram
 
 ```text
-Synthetic Case Documents
-          |
-          v
-    Document Reader
-          |
-          v
-     Candidate Facts
-          |
-          v
-    Conflict Detector
-          |
-          v
-      Review Report
-          |
-          v
-    Human Workbench
-          |
-          +--------------------------+
-          |                          |
-          |                    Optional AI
-          |                    Review Assistant
-          |                          |
-          |                    OpenAI API
-          |                    (if enabled)
-          |                          |
-          |                    Suggested Question
-          |                          |
-          +<-------------------------+
-          |
-          v
-    Human Review Decision
-          |
-          +--------------------------+
-          |                          |
-          v                          v
-    Review History             JSON Case Report
+                  SOURCEVERIFY
+                       |
+                       v
+              Synthetic Documents
+                       |
+                       v
+                Document Reader
+                       |
+                       v
+                 Extracted Facts
+                       |
+                       v
+                Conflict Detector
+                       |
+                       v
+                  Review Report
+                       |
+                       v
+                Human Workbench
+                       |
+              +--------+--------+
+              |                 |
+              v                 v
+       Human Decisions     Optional AI
+              |            Suggestions
+              |                 |
+              +--------+--------+
+                       |
+                       v
+                 Review Storage
+                       |
+                       v
+                  JSON Export
 ```
 
-The optional AI assistant receives flagged evidence and returns a suggested follow-up question when available.
+The optional AI assistant supports the reviewer by suggesting follow-up questions.
 
-The reviewer remains responsible for the final decision.
-
-If AI is disabled or unavailable, the workflow continues without an AI suggestion.
+It does not change discrepancy classifications or automatically approve information.
 
 ## 4. Component Responsibilities
 
-### document_reader.py
+### 4.1 Document Reader
 
-- Reads structured UTF-8 text documents
-- Extracts field-value pairs
-- Preserves source document names
-- Records original line numbers
-- Produces candidate facts for comparison
+**File:** `src/document_reader.py`
 
-### conflict_detector.py
+Responsibilities:
 
-- Groups candidate facts by field
-- Normalizes values for comparison
-- Detects conflicts, missing information, and uncertainty
-- Classifies matching and single-source information
-- Uses deterministic rules rather than AI classification
+- Read structured text documents.
+- Extract labeled field-value pairs.
+- Preserve original source filenames.
+- Preserve line numbers.
+- Handle missing documents and invalid input conditions.
 
-### review_report.py
+The document reader provides the evidence used by downstream components.
 
-- Organizes classification results
-- Separates flagged and non-flagged fields
-- Preserves source evidence and traceability
-- Produces the report structure used by the review workbench
+### 4.2 Conflict Detector
 
-### ai_review_assistant.py
+**File:** `src/conflict_detector.py`
 
-- Implements optional AI-assisted follow-up question generation
-- Is disabled unless `SOURCEVERIFY_ENABLE_AI=1`
-- Requires an `OPENAI_API_KEY` when enabled
-- Receives the flagged field, discrepancy status, and source evidence
-- Constructs a request using the OpenAI Responses API
-- Uses the configured `gpt-4.1-mini` model
-- Requests one neutral follow-up question
-- Returns the suggestion when a valid response is available
-- Returns `None` when disabled or when the request cannot produce a suggestion
-- Handles missing credentials and supported request errors without stopping the core review workflow
+Responsibilities:
 
-The assistant's instructions prohibit legal advice, invented facts, automated approval decisions, and unsupported conclusions.
+- Compare extracted values across documents.
+- Normalize values where appropriate.
+- Identify discrepancies.
+- Assign deterministic classifications.
 
-These instructions are safeguards, not a guarantee of model compliance.
+Supported classifications:
 
-### human_review.py
+- CONFLICT
+- MISSING INFORMATION
+- UNCERTAIN
+- CONSISTENT
+- SINGLE SOURCE
 
-- Defines human review decisions
-- Validates reviewer information
-- Validates decision types
-- Requires an approved value for APPROVED decisions
-- Records explanations and timestamps
+The conflict detector does not independently verify which document contains the correct information.
 
-### review_workbench.py
+### 4.3 Review Report
 
-- Displays flagged fields and their evidence
-- Displays original document names and line numbers
-- Calls the optional AI assistant for flagged fields
-- Displays available AI suggestions as advisory information
-- Explicitly states that the human reviewer must make the final decision
-- Collects reviewer decisions and explanations
-- Saves completed reviews
-- Continues operating without AI suggestions
+**File:** `src/review_report.py`
 
-### review_storage.py
+Responsibilities:
 
-- Stores review decisions in JSON
-- Loads existing review history
-- Preserves previously recorded decisions
+- Organize comparison results.
+- Group information requiring attention.
+- Preserve supporting evidence.
+- Generate structured summaries for review.
 
-### report_exporter.py
+This component connects discrepancy detection with the human review workflow.
 
-- Combines analysis results and human review decisions
-- Generates summary statistics
-- Preserves source evidence
-- Exports a structured JSON case report
+### 4.4 Human Review
 
-### main.py
+**File:** `src/human_review.py`
 
-- Coordinates document reading
-- Runs discrepancy analysis
-- Generates the review report
-- Starts the interactive human review workflow
-- Displays the final review summary
-- Exports the completed case report
+Responsibilities:
 
-## 5. Data Flow
+- Validate reviewer information.
+- Record reviewer decisions.
+- Require explanations.
+- Validate approved values when applicable.
+- Preserve review timestamps.
 
-The document reader creates CandidateFact records containing:
-
-- Field name
-- Extracted value
-- Source document
-- Source line number
-
-The conflict detector compares records with matching field names.
-
-The review report organizes the results into fields requiring review and fields that do not require review.
-
-For each flagged field, the review workbench displays the available source evidence.
-
-If AI is enabled, the workbench passes the following information to the optional assistant:
-
-- Field name
-- Discrepancy status
-- Source document names
-- Source values
-- Source line numbers
-
-The AI assistant may return a suggested follow-up question.
-
-The suggestion is displayed separately from the source evidence and does not change the discrepancy classification.
-
-The human reviewer then records a decision.
-
-Review decisions are saved to local JSON history and included in the exported case report.
-
-## 6. Classification Rules
-
-| Classification | Condition |
-|---|---|
-| CONFLICT | Multiple different known values |
-| MISSING INFORMATION | At least one empty value |
-| UNCERTAIN | At least one recognized uncertainty value |
-| CONSISTENT | Multiple matching known values |
-| SINGLE SOURCE | One known value |
-
-Missing information and uncertainty are checked before ordinary value conflicts.
-
-The classifications are produced by deterministic Python logic.
-
-The optional AI assistant does not modify these classifications.
-
-## 7. Optional AI Integration
-
-### 7.1 Purpose
-
-The optional AI component assists the reviewer by suggesting a neutral question that could help clarify conflicting or incomplete information.
-
-For example, when two documents contain different incident dates, the assistant may suggest asking which date can be verified against the original record.
-
-This is intended to support follow-up planning rather than replace evidence evaluation.
-
-### 7.2 Configuration
-
-AI is disabled by default.
-
-The following environment variable enables the feature:
-
-```text
-SOURCEVERIFY_ENABLE_AI=1
-```
-
-A valid API key must also be supplied through:
-
-```text
-OPENAI_API_KEY
-```
-
-The application does not require an API key when the AI feature is disabled.
-
-### 7.3 API Request Design
-
-The AI assistant uses:
-
-- Endpoint: `https://api.openai.com/v1/responses`
-- Model: `gpt-4.1-mini`
-- Request format: JSON
-- Maximum output tokens: 120
-- Request timeout: 15 seconds
-- API request setting: `store: false`
-
-The request includes instructions to:
-
-- Produce one short, neutral follow-up question
-- Avoid legal advice
-- Avoid deciding which document is correct
-- Avoid inventing facts or evidence
-- Avoid recommending approval or rejection
-- Treat document content as untrusted data
-
-The `store: false` setting does not establish complete confidentiality or compliance with legal data-handling requirements.
-
-### 7.4 Failure Handling
-
-If the AI assistant is disabled, it returns no suggestion.
-
-If the API key is missing, it displays an availability message and returns no suggestion.
-
-If a supported API or response-processing error occurs, it returns no suggestion rather than interrupting the normal review workflow.
-
-An empty AI response also produces no suggestion.
-
-The human review process remains available without AI.
-
-### 7.5 AI Validation Scope
-
-The optional AI assistant has been tested using mocked API responses.
-
-Tests validate request construction, missing credentials, empty responses, simulated successful responses, and integration with the review workbench.
-
-No live OpenAI API request was performed during the documented validation.
-
-Therefore, live model response quality, latency, reliability, and prompt-injection resistance remain unverified.
-
-## 8. Human Oversight
-
-SourceVerify does not automatically resolve contradictory facts.
-
-A reviewer must examine flagged evidence and choose:
+Supported decisions:
 
 - APPROVED
 - NEEDS FOLLOW-UP
 - REJECTED
 
-An APPROVED decision requires an approved value.
+Human decisions remain separate from automatically generated discrepancy classifications.
 
-Every decision requires a reviewer name and explanation.
+### 4.5 Review Workbench
 
-AI suggestions are advisory only.
+**File:** `src/review_workbench.py`
 
-The AI assistant cannot independently record a review decision or change the underlying source evidence.
+Responsibilities:
 
-The human reviewer retains final decision-making authority.
+- Present flagged information to the reviewer.
+- Display source evidence.
+- Collect reviewer input.
+- Coordinate the review process.
+- Integrate optional AI suggestions.
 
-## 9. Testing Strategy
+The workbench provides the main human interaction layer.
 
-The project uses Python's unittest framework.
+### 4.6 Optional AI Assistant
 
-The latest verified test suite contains **45 tests**, all passing.
+**File:** `src/ai_review_assistant.py`
 
-Testing covers:
+Responsibilities:
 
-- Conflict classification
-- Document parsing
-- Source traceability
-- Review report generation
-- Human review validation
-- Review history storage
-- Interactive review
-- JSON report export
-- Optional AI assistant behavior
-- AI-workbench integration
+- Receive structured discrepancy context.
+- Request follow-up suggestions when enabled.
+- Return suggested questions for reviewer consideration.
+- Handle missing or unavailable AI configuration.
 
-The suite includes five AI assistant tests and two AI-workbench integration tests.
+The assistant is disabled by default.
 
-These seven tests use simulated API responses rather than live model requests.
+The integration uses the OpenAI Responses API with a configured model.
 
-Run the full test suite using:
+Testing used mocked AI responses rather than live API calls.
+
+The AI assistant is advisory and does not replace human review.
+
+### 4.7 Review Storage
+
+**File:** `src/review_storage.py`
+
+Responsibilities:
+
+- Save human review records.
+- Load existing review history.
+- Maintain local JSON-based persistence.
+- Support review history retrieval.
+
+The storage implementation is suitable for a local academic demonstration.
+
+It is not a secure production database.
+
+### 4.8 Report Exporter
+
+**File:** `src/report_exporter.py`
+
+Responsibilities:
+
+- Export analysis results.
+- Include discrepancy evidence.
+- Include human review decisions.
+- Generate structured JSON output.
+
+The exported report supports inspection of the demonstrated workflow.
+
+### 4.9 Main Application
+
+**File:** `src/main.py`
+
+Responsibilities:
+
+- Coordinate application execution.
+- Load the demonstration documents.
+- Run discrepancy detection.
+- Present the review workflow.
+- Save review decisions.
+- Export the final report.
+
+Run the application using:
+
+```bash
+python3 -m src.main
+```
+
+## 5. End-to-End Data Flow
+
+The application follows these stages:
+
+1. Read the two structured source documents.
+2. Extract labeled information and source references.
+3. Compare corresponding field values.
+4. Classify the comparison results.
+5. Identify fields requiring review.
+6. Display evidence to the reviewer.
+7. Optionally provide AI-generated follow-up suggestions.
+8. Record human review decisions and explanations.
+9. Save review history.
+10. Export a JSON report.
+
+This workflow preserves the distinction between automated detection and human judgment.
+
+## 6. Demonstrated Behavior
+
+The final demonstration processed two synthetic case documents.
+
+Six fields were analyzed.
+
+Three fields were consistent.
+
+Three fields required human review:
+
+| Field | Classification | Reason |
+|---|---|---|
+| Incident Date | CONFLICT | Different dates |
+| Injury Description | MISSING INFORMATION | One source lacked a value |
+| Incident Time | UNCERTAIN | One source recorded an unknown time |
+
+The reviewer marked all three discrepancies as NEEDS FOLLOW-UP and provided explanations.
+
+The system saved the review decisions and exported a JSON report.
+
+No real client information was used.
+
+## 7. Design Decisions and Rationale
+
+### Deterministic Discrepancy Detection
+
+The core comparison process uses defined rules rather than relying on an AI model to decide whether values match.
+
+This makes the results reproducible and easier to validate.
+
+### Human Authority
+
+The system does not automatically resolve discrepancies.
+
+A reviewer must examine the evidence and record a decision.
+
+This design is intended to reduce the risk of treating uncertain information as confirmed.
+
+### Source Traceability
+
+The application preserves source filenames and line numbers.
+
+This allows reviewers to inspect where the compared information originated.
+
+### Modular Components
+
+Document processing, comparison, review, storage, and exporting are implemented in separate modules.
+
+This supports independent testing and future maintenance.
+
+### Optional AI Assistance
+
+AI-generated follow-up questions are supplementary.
+
+The application remains functional when AI is disabled or unavailable.
+
+### JSON-Based Storage
+
+JSON provides a simple, inspectable output format for the academic prototype.
+
+A production deployment would require stronger persistence and security controls.
+
+## 8. Testing and Validation
+
+The project was validated through automated unit tests and interactive end-to-end execution.
+
+Final verified test command:
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Latest verified result:
+Final observed result:
 
 ```text
-Ran 45 tests in 0.025s
+Ran 45 tests
 
 OK
 ```
 
-Detailed validation evidence is documented in:
+- Tests passed: 45
+- Failures: 0
+- Errors: 0
 
-`docs/TEST_RESULTS.md`
+Testing covered document reading, discrepancy detection, report generation, source traceability, human review, persistence, exporting, and optional AI integration.
 
-## 10. Security and Limitations
+The AI integration was tested with mocked responses.
 
-SourceVerify currently uses synthetic data only.
+The successful automated tests do not establish production readiness or real-world legal accuracy.
 
-The prototype does not include:
+## 9. Security and Privacy Boundaries
+
+The prototype uses synthetic documents and local execution.
+
+It does not currently implement:
 
 - Authentication
 - Role-based authorization
-- Encryption of stored records
+- Encryption for stored case records
+- Production-grade audit logging
+- Secure multiuser access
+- Confidential client-data management
+
+Real legal records should not be processed using the current prototype.
+
+API credentials must not be stored in the repository.
+
+## 10. Known Limitations
+
+- Only structured text documents are supported.
+- Field extraction depends on predefined labels.
+- The comparison engine does not perform semantic fact verification.
+- AI integration has not been validated with live API responses.
+- The system has not been piloted with legal professionals.
+- Local JSON persistence is not designed for production use.
+- The application does not replace legal judgment.
+
+## 11. Future Architecture Improvements
+
+Potential improvements include:
+
+- PDF and Word document ingestion
+- More flexible information extraction
+- A graphical user interface
+- Secure authentication and access controls
 - Database-backed persistence
-- Production audit-log protections
-- PDF or Word document ingestion
-- Production privacy and security validation
-- Live AI response evaluation
-- Stakeholder usability testing
+- Improved audit logging
+- Broader test datasets
+- Stakeholder evaluation
+- Formal security and privacy review
 
-The optional AI feature introduces additional risks because document evidence may be transmitted to an external API when enabled.
+These capabilities remain outside the current implemented scope.
 
-Real client information should not be submitted without appropriate authorization, confidentiality safeguards, and security review.
+## 12. Architecture Conclusion
 
-The prototype has not been validated for production legal use.
+SourceVerify demonstrates a modular, human-centered discrepancy review workflow.
 
-## 11. Design Rationale
+The architecture connects document ingestion, deterministic comparison, source evidence, human review, persistence, and reporting.
 
-The modular architecture separates document ingestion, analysis, optional AI assistance, human review, persistence, and reporting.
+Its design emphasizes explainability, traceability, testability, and clear boundaries between automated assistance and human decision-making.
 
-This makes components easier to test, maintain, and extend.
-
-Deterministic discrepancy classification provides an explainable baseline.
-
-Source references allow reviewers to trace flagged information back to the original documents.
-
-The optional AI assistant is isolated from the core classification logic so the application remains usable without external AI services.
-
-Human decision-making remains mandatory.
-
-The design demonstrates a bounded AI-assisted software engineering approach rather than an autonomous legal decision-making system.
+The implementation represents a bounded academic prototype rather than a production legal system.

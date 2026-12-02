@@ -1,155 +1,244 @@
 
 # SourceVerify
 
-## AI-Assisted Document Inconsistency Review Prototype
+**A Document Inconsistency Review Prototype for Legal Intake Workflows**
 
-SourceVerify is a Python-based software engineering prototype designed to help law-office intake staff identify conflicting, missing, and uncertain information across case documents.
+SourceVerify is a Python-based academic prototype designed to identify conflicting, missing, and uncertain information across structured law-office intake documents.
 
-The application uses deterministic, rule-based comparisons to identify discrepancies, preserves the original source evidence, and requires a human reviewer to make decisions.
-
-An optional AI assistant can suggest neutral follow-up questions about flagged information. AI suggestions are advisory only and never replace human judgment.
-
-**Project:** FAU CEN4010 — Principles of Software Engineering
+The application preserves original evidence, presents discrepancies for human review, records reviewer decisions, and exports a structured JSON report.
 
 **GitHub Repository:** https://github.com/Jakers2919/SourceVerify
 
-## Problem Statement
+## 1. Problem Statement
 
-Law-office intake staff may receive multiple documents containing inconsistent or incomplete information.
+Legal intake information may be recorded differently across multiple documents.
 
-For example, an intake form may list an incident date of May 12, 2026, while an incident report lists May 14, 2026.
+For example, an intake form may list an incident date as May 12, 2026, while an incident report lists May 14, 2026.
 
-If these differences are overlooked, staff may need additional follow-up or risk carrying inaccurate information into case records.
+These discrepancies require attention before information can be treated as confirmed.
 
-SourceVerify demonstrates a structured process for identifying discrepancies, preserving evidence, and recording human review decisions.
+SourceVerify demonstrates a structured workflow for identifying and reviewing differences while preserving their original sources.
 
-The intended primary users are legal intake staff. Attorneys are secondary stakeholders who may rely on reviewed information.
+The project has not been evaluated by a law firm or validated using real client records.
 
-The problem is informed by secondary research and requirements analysis. No direct stakeholder interview or law-office pilot has been completed.
+## 2. Project Objectives
 
-## Features
+SourceVerify aims to:
 
-- Reads structured UTF-8 text documents
-- Extracts labeled facts from documents
-- Compares corresponding information across sources
-- Detects conflicting values
-- Identifies missing and uncertain information
-- Preserves source filenames and line numbers
-- Presents flagged fields for human review
-- Supports APPROVED, NEEDS FOLLOW-UP, and REJECTED decisions
-- Requires reviewer identification and explanations
-- Records review decisions and timestamps
-- Saves review history in JSON
-- Exports a structured case report
-- Includes an optional AI-assisted follow-up question feature
-- Continues functioning when the AI assistant is unavailable
-- Includes 45 automated tests
+- Read structured case-intake documents.
+- Extract labeled field-value pairs.
+- Identify conflicting information.
+- Detect missing and uncertain information.
+- Preserve source filenames and line numbers.
+- Present flagged fields for human review.
+- Record reviewer decisions and explanations.
+- Save review history.
+- Export structured JSON reports.
+- Optionally suggest follow-up questions using an AI assistant.
 
-## How It Works
+The application does not automatically determine which source contains the correct information.
 
-1. SourceVerify reads two synthetic case documents.
-2. The document reader extracts labeled fields and source references.
-3. A deterministic detector compares corresponding values.
-4. Fields are classified as CONFLICT, MISSING INFORMATION, UNCERTAIN, CONSISTENT, or SINGLE SOURCE.
-5. Fields requiring review are displayed with their source filenames, values, and line numbers.
-6. If AI is enabled and available, an optional follow-up question may be displayed.
-7. A human reviewer selects APPROVED, NEEDS FOLLOW-UP, or REJECTED and provides an explanation.
-8. The decision is saved to local review history.
-9. A structured JSON report is exported.
-
-AI does not determine whether the underlying facts are correct.
-
-## Technology
-
-- Python 3.10+
-- Python standard library
-- JSON for review history and report storage
-- unittest for automated testing
-- Optional OpenAI Responses API integration
-
-No external Python packages are required for the current implementation.
-
-The optional AI integration uses Python's standard-library HTTP functionality.
-
-## Running the Application
-
-### Requirements
+## 3. Technologies
 
 - Python 3.10 or newer
-- A terminal
-- The SourceVerify project files
+- Python standard library
+- unittest testing framework
+- JSON for local data storage
+- Git and GitHub
+- Visual Studio Code
 
-An OpenAI API key is not required for the standard workflow.
+The core application does not require third-party Python packages.
 
-### Standard Demonstration
+An optional AI assistant uses the OpenAI Responses API when explicitly enabled and configured.
 
-Open a terminal in the SourceVerify project directory.
+## 4. Project Structure
 
-Run:
+```text
+SourceVerify/
+├── data/
+│   ├── intake_form.txt
+│   └── incident_report.txt
+├── docs/
+│   ├── FINAL_REPORT_DRAFT.md
+│   └── TEST_RESULTS.md
+├── src/
+│   ├── ai_review_assistant.py
+│   ├── conflict_detector.py
+│   ├── document_reader.py
+│   ├── human_review.py
+│   ├── main.py
+│   ├── report_exporter.py
+│   ├── review_report.py
+│   ├── review_storage.py
+│   └── review_workbench.py
+├── tests/
+├── .gitignore
+├── AI_DEVELOPMENT_LOG.md
+├── ARCHITECTURE.md
+├── LICENSE
+├── README.md
+├── REQUIREMENTS.md
+├── STAKEHOLDER_RESEARCH.md
+└── requirements.txt
+```
+
+The `tests/` directory contains automated tests covering document processing, discrepancy detection, source traceability, human review, report exporting, and optional AI integration.
+
+## 5. Installation
+
+### Prerequisites
+
+Install Python 3.10 or newer and Git.
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/Jakers2919/SourceVerify.git
+cd SourceVerify
+```
+
+### Verify Python
+
+```bash
+python3 --version
+```
+
+No additional dependencies are required for the default application workflow.
+
+## 6. Running SourceVerify
+
+From the project root directory, run:
 
 ```bash
 python3 -m src.main
 ```
 
-Follow the prompts to review flagged information.
+The application reads two synthetic demonstration documents:
 
-For each flagged field, enter a reviewer name, select a decision, and provide an explanation.
+- `data/intake_form.txt`
+- `data/incident_report.txt`
 
-If you select APPROVED, you must also enter an approved value.
+It compares their fields and displays an analysis summary.
 
-The application will save the review decisions and export a JSON report.
+When discrepancies are identified, the human review workbench prompts the reviewer to enter a name and examine the flagged evidence.
 
-### Expected Sample Results
+The reviewer selects one of three decisions:
 
-The included synthetic documents produce:
+1. APPROVED
+2. NEEDS FOLLOW-UP
+3. REJECTED
+
+Every review requires an explanation.
+
+An APPROVED decision also requires an approved value.
+
+The application saves the review decisions and exports a JSON report.
+
+## 7. Demonstration Results
+
+The final end-to-end demonstration analyzed six fields.
 
 | Measurement | Result |
 |---|---:|
 | Total fields analyzed | 6 |
 | Fields requiring review | 3 |
-| Matching fields | 3 |
+| Consistent fields | 3 |
 | Single-source fields | 0 |
+| Human review decisions recorded | 3 |
 
-The three flagged issues are:
+### Detected Discrepancies
 
-1. Incident date — conflicting dates across documents
-2. Injury description — missing information in one document
-3. Incident time — an uncertain value in one document
+**Incident Date — CONFLICT**
 
-The reviewer must decide how to handle these issues.
+- Intake form: May 12, 2026
+- Incident report: May 14, 2026
 
-## Optional AI Review Assistant
+**Injury Description — MISSING INFORMATION**
 
-SourceVerify includes an optional AI assistant implemented in:
+- Intake form: Empty
+- Incident report: Back pain
 
-`src/ai_review_assistant.py`
+**Incident Time — UNCERTAIN**
 
-The assistant is designed to generate one neutral follow-up question about a flagged discrepancy.
+- Intake form: Unknown
+- Incident report: 3:30 PM
 
-It receives the flagged field name, discrepancy status, and source evidence.
+The demonstration reviewer marked all three discrepancies as NEEDS FOLLOW-UP and recorded explanations.
 
-The AI assistant does not perform discrepancy classification, approve information, reject information, or make legal decisions.
+These results are based entirely on synthetic data.
 
-### AI Disabled by Default
+## 8. Generated Output
 
-The standard command:
+SourceVerify generates:
 
-```bash
-python3 -m src.main
+```text
+data/review_history.json
+data/case_report.json
 ```
 
-runs without AI suggestions unless AI has been explicitly enabled in the environment.
+`review_history.json` stores review decisions across local sessions.
 
-### Enabling the AI Assistant
+`case_report.json` contains the current analysis, original evidence, human review decisions, and summary statistics.
 
-To enable the optional integration on macOS or Linux, set the required environment variables in your terminal:
+Generated review files are excluded from Git version control.
+
+## 9. Automated Testing
+
+Run the complete test suite:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+### Final Verified Results
+
+```text
+Ran 45 tests
+
+OK
+```
+
+- Total tests: 45
+- Passed: 45
+- Failures: 0
+- Errors: 0
+
+The tests cover:
+
+- Document reading
+- Missing document handling
+- Conflict detection
+- Missing and uncertain information
+- Consistent and single-source fields
+- Source filename and line-number preservation
+- Report generation
+- Human review validation
+- Invalid reviewer input
+- Review history persistence
+- JSON report exporting
+- Optional AI assistant behavior
+- AI workbench integration
+
+Optional AI tests use mocked responses rather than live API requests.
+
+See `docs/TEST_RESULTS.md` for additional testing documentation.
+
+## 10. Optional AI Assistant
+
+SourceVerify includes an optional AI-assisted feature that can suggest follow-up questions for flagged information.
+
+The AI feature is disabled by default.
+
+To enable it in a configured environment, set:
 
 ```bash
 export SOURCEVERIFY_ENABLE_AI=1
 ```
 
+The feature also requires an OpenAI API key:
+
 ```bash
-export OPENAI_API_KEY="YOUR_API_KEY"
+export OPENAI_API_KEY="your-api-key"
 ```
 
 Then run:
@@ -158,158 +247,127 @@ Then run:
 python3 -m src.main
 ```
 
-Replace `YOUR_API_KEY` with your own valid API key.
+The AI assistant uses the OpenAI Responses API with the configured model.
 
-Do not commit API keys to GitHub or include them in screenshots, reports, or submitted files.
+**Important:** Enabling live API requests may incur charges.
 
-A live API request may incur usage charges.
+The project was validated using mocked AI responses. No live API evaluation is claimed.
 
-The implementation is configured to use the `gpt-4.1-mini` model through the OpenAI Responses API.
+The core discrepancy detection, human review, and JSON export workflow do not require AI access.
 
-### AI Unavailable Demonstration
+Do not commit API keys or other credentials to GitHub.
 
-To demonstrate that SourceVerify continues working without an API key, run:
+## 11. System Architecture
 
-```bash
-SOURCEVERIFY_ENABLE_AI=1 OPENAI_API_KEY= python3 -m src.main
-```
-
-The application displays:
+SourceVerify follows this processing workflow:
 
 ```text
-AI assistant unavailable: OPENAI_API_KEY is missing.
+Synthetic Case Documents
+          |
+          v
+    Document Reader
+          |
+          v
+     Candidate Facts
+          |
+          v
+    Conflict Detector
+          |
+          v
+      Review Report
+          |
+          v
+     Human Workbench
+          |
+          v
+    Review Decisions
+          |
+          +---------------------+
+          |                     |
+          v                     v
+    Review History        JSON Case Report
 ```
 
-The reviewer can still complete the normal workflow and export the report.
+The optional AI assistant can provide suggested follow-up questions during human review.
 
-### AI Validation Status
+It does not replace deterministic discrepancy classification or reviewer decisions.
 
-The AI integration has been tested using mocked API responses.
+See `ARCHITECTURE.md` for detailed component responsibilities and design decisions.
 
-These tests verify:
+## 12. Human Oversight
 
-- AI is disabled by default.
-- Missing API credentials are handled.
-- Synthetic evidence is included in the API request.
-- Simulated successful responses produce suggestions.
-- Empty responses are handled.
-- Simulated suggestions appear in the review workbench.
-- Human review continues without an AI suggestion.
+SourceVerify does not automatically resolve contradictory information.
 
-**No live OpenAI API request was performed during the documented validation.**
+The reviewer examines the original candidate values and their source references before recording a decision.
 
-The tests do not establish the quality or accuracy of real AI-generated suggestions.
+Each review includes:
 
-## Running the Automated Tests
+- Field name
+- Reviewer name
+- Decision
+- Explanation
+- Timestamp
+- Approved value, when applicable
 
-From the project directory, run:
+This approach keeps consequential review decisions under human control.
 
-```bash
-python3 -m unittest discover -s tests -v
-```
+## 13. Security and Privacy
 
-Latest verified result:
+SourceVerify is an academic prototype and is not intended for production legal use.
 
-```text
-Ran 45 tests in 0.025s
+The demonstration uses synthetic documents.
 
-OK
-```
+The application does not currently provide:
 
-**45 tests passed, 0 failures.**
+- User authentication
+- Role-based access control
+- Encrypted record storage
+- Production audit-log protections
+- Secure database-backed persistence
+- Confidential client-data handling infrastructure
 
-The suite covers document reading, discrepancy detection, human review, review storage, report export, source traceability, optional AI behavior, and AI-workbench integration.
+Real client information should not be entered into the current prototype.
 
-Detailed validation evidence is available in:
+## 14. Known Limitations
 
-`docs/TEST_RESULTS.md`
+- Document ingestion supports structured UTF-8 text.
+- PDF and Word ingestion are not implemented.
+- Field extraction depends on labeled input.
+- Comparisons use deterministic normalization rather than semantic understanding.
+- Matching values are not independently verified facts.
+- The AI assistant is optional and was tested using mocked responses.
+- No law-office stakeholder pilot has been completed.
+- No measured time savings or error reductions are claimed.
 
-## Sample Documents
-
-The demonstration uses:
-
-- `data/intake_form.txt`
-- `data/incident_report.txt`
-
-These files contain synthetic information created for testing and demonstration.
-
-No real client documents were used.
-
-## Generated Files
-
-Running the application produces or updates:
-
-- `data/review_history.json` — locally saved human review decisions
-- `data/case_report.json` — exported analysis and review report
-
-These generated files are excluded from Git version control.
-
-Repeated demonstrations may increase the accumulated number of saved review records.
-
-## Project Documentation
-
-Additional project documentation includes:
-
-- `REQUIREMENTS.md` — project requirements
-- `ARCHITECTURE.md` — system architecture and components
-- `STAKEHOLDER_RESEARCH.md` — stakeholder problem and research
-- `AI_DEVELOPMENT_LOG.md` — AI-assisted development documentation
-- `docs/TEST_RESULTS.md` — automated and end-to-end validation evidence
-
-## Human Oversight and Safety
-
-SourceVerify is designed as a human-in-the-loop prototype.
-
-The system:
-
-- Preserves evidence from original documents.
-- Identifies discrepancies without automatically resolving them.
-- Requires a reviewer to enter decisions.
-- Treats AI suggestions as advisory.
-- Does not provide legal advice.
-- Does not independently determine which source is correct.
-
-The optional AI feature should not be used with confidential client information without appropriate authorization, privacy safeguards, and security review.
-
-The implementation has not undergone a production security or privacy audit.
-
-## Limitations
-
-SourceVerify is an academic prototype, not a production legal case-management system.
-
-Current limitations include:
-
-- Supports structured text documents, not arbitrary PDF, Word, or scanned files
-- Uses deterministic comparisons rather than semantic AI discrepancy detection
-- Does not independently verify whether matching information is true
-- Uses local JSON files instead of a secure production database
-- Does not provide authentication or role-based access control
-- Has not been tested with real client documents
-- Has not undergone a law-office pilot or stakeholder usability study
-- Has not been evaluated for production security or performance
-- Has not validated live AI-generated suggestions
-- Is not intended to make legal decisions
-
-## Future Improvements
+## 15. Future Improvements
 
 Potential improvements include:
 
 - PDF and Word document ingestion
-- AI-assisted extraction from less-structured documents
-- A graphical review interface
-- Secure database storage
-- Reviewer authentication and permissions
-- Expanded synthetic evaluation datasets
-- Authorized stakeholder usability testing
-- Live AI evaluation with appropriate privacy controls
-- More comprehensive security and reliability testing
+- AI-assisted extraction from unstructured documents
+- A graphical user interface
+- Secure authentication and reviewer permissions
+- Database-backed case management
+- Additional discrepancy classifications
+- Broader synthetic evaluation
+- Direct feedback from legal intake professionals
+- Evaluation of AI accuracy and source attribution
 
-## Project Purpose
+These are proposed enhancements, not completed features.
 
-SourceVerify demonstrates requirements-driven software engineering through modular implementation, automated testing, source traceability, optional AI integration, and human oversight.
+## 16. Supporting Documentation
 
-The prototype is intended to support review decisions, not replace professional judgment.
+- `REQUIREMENTS.md` — Functional and nonfunctional requirements
+- `ARCHITECTURE.md` — System design and module responsibilities
+- `AI_DEVELOPMENT_LOG.md` — AI-assisted development process
+- `STAKEHOLDER_RESEARCH.md` — Secondary research and evidence limitations
+- `docs/TEST_RESULTS.md` — Testing and validation evidence
+- `docs/FINAL_REPORT_DRAFT.md` — Final solution design and implementation report
 
-## License
+## 17. Academic Project
 
-This project includes an MIT License. See `LICENSE` for details.
+Developed for CEN4010 — Principles of Software Engineering at Florida Atlantic University.
+
+The project demonstrates requirements-driven development, modular software design, automated testing, evidence traceability, AI-assisted development, and human oversight.
+
+SourceVerify is a bounded academic prototype, not a production legal case-management system.

@@ -1,269 +1,351 @@
 
-# SourceVerify — Software Requirements
+# SourceVerify — Software Requirements Specification
 
-## 1. Project Purpose
+## 1. Introduction
 
-SourceVerify is a Python-based software engineering prototype designed to help law-office intake staff identify conflicting, missing, and uncertain information across structured case documents.
+### 1.1 Purpose
 
-The system supports human review rather than automatically determining which information is correct.
+This document defines the functional and nonfunctional requirements for SourceVerify, a Python-based prototype for detecting and reviewing inconsistencies across structured legal intake documents.
 
-An optional AI assistant can suggest neutral follow-up questions about flagged discrepancies. These suggestions are advisory and do not replace human decisions.
+It also describes the implemented scope, validation approach, and known limitations.
 
-## 2. Problem Statement
+### 1.2 Problem Statement
 
-Case intake information may be recorded differently across multiple documents.
+Legal intake workflows may involve multiple documents containing information about the same incident.
 
-For example, an intake form may list an incident date of May 12, 2026, while an incident report lists May 14, 2026.
+When corresponding details disagree, are missing, or remain uncertain, reviewers must identify the discrepancy and determine what additional verification is required.
 
-Without a structured comparison process, staff may overlook inconsistencies or spend additional time locating their sources.
+SourceVerify demonstrates a structured method for identifying these conditions while preserving the original evidence and maintaining human oversight.
 
-SourceVerify demonstrates a workflow for identifying discrepancies, preserving evidence, and recording human review decisions.
+### 1.3 Intended Stakeholders
 
-The problem is informed by secondary research and requirements analysis. No direct stakeholder interview or law-office pilot has been completed.
+The intended stakeholders include:
 
-## 3. Intended Users
+- Legal intake specialists
+- Paralegals
+- Attorneys reviewing case information
+- Law-office administrators responsible for intake quality
 
-### Primary User: Intake Specialist
+These are proposed stakeholder groups.
 
-The intake specialist reviews flagged information, examines source evidence, considers optional AI-generated follow-up suggestions, and records decisions.
+No direct stakeholder interviews, law-office pilots, or production evaluations were completed.
 
-### Secondary User: Supervising Attorney
+### 1.4 Project Scope
 
-A supervising attorney may use the exported report to understand unresolved discrepancies and review recorded decisions.
+The implemented prototype supports:
 
-The current prototype does not implement separate user roles or permissions.
+- Structured text document ingestion
+- Labeled field extraction
+- Deterministic field comparison
+- Discrepancy classification
+- Source filename and line-number traceability
+- Interactive human review
+- Review decision validation
+- Local review history
+- JSON report generation
+- Optional AI-assisted follow-up suggestions
 
-## 4. Functional Requirements
+The prototype uses synthetic data.
 
-| ID | Requirement | Implementation | Verification |
-|---|---|---|---|
-| FR-01 | Read structured text documents | `document_reader.py` | `test_document_reader.py` |
-| FR-02 | Extract labeled field-value pairs | `document_reader.py` | `test_document_reader.py` |
-| FR-03 | Preserve source filenames and line numbers | `document_reader.py` | `test_source_traceability.py` |
-| FR-04 | Detect conflicting values | `conflict_detector.py` | `test_conflict_detector.py` |
-| FR-05 | Identify missing and uncertain values | `conflict_detector.py` | `test_conflict_detector.py` |
-| FR-06 | Classify consistent and single-source fields | `conflict_detector.py` | `test_conflict_detector.py` |
-| FR-07 | Generate a structured review report | `review_report.py` | `test_review_report.py` |
-| FR-08 | Display flagged evidence to a reviewer | `review_workbench.py` | `test_review_workbench.py`, manual demonstration |
-| FR-09 | Record human review decisions | `human_review.py` | `test_human_review.py` |
-| FR-10 | Require reviewer identity and explanation | `human_review.py` | `test_human_review.py` |
-| FR-11 | Save and load review history | `review_storage.py` | `test_review_storage.py` |
-| FR-12 | Export analysis and review decisions to JSON | `report_exporter.py` | `test_report_exporter.py` |
-| FR-13 | Preserve evidence line numbers in exported reports | `report_exporter.py` | `test_source_traceability.py` |
-| FR-14 | Keep AI assistance disabled unless explicitly enabled | `ai_review_assistant.py` | `test_ai_review_assistant.py` |
-| FR-15 | Generate an optional neutral follow-up question from flagged evidence | `ai_review_assistant.py` | Mocked API tests in `test_ai_review_assistant.py` |
-| FR-16 | Display available AI suggestions in the human review workbench | `review_workbench.py` | `test_ai_workbench_integration.py` |
-| FR-17 | Continue human review when AI is unavailable | `ai_review_assistant.py`, `review_workbench.py` | Automated tests and missing-key demonstration |
-| FR-18 | Preserve human decision-making authority when AI is enabled | `human_review.py`, `review_workbench.py` | `test_ai_workbench_integration.py`, manual workflow |
+It is not intended for production legal use.
 
-### AI Requirement Boundaries
+## 2. Functional Requirements
 
-FR-15 and FR-16 have been validated with simulated API responses.
+### FR-01 — Document Ingestion
 
-A live AI-generated suggestion has not been evaluated.
+**Requirement:** The system shall read structured UTF-8 text documents containing labeled case information.
 
-The AI assistant must not automatically approve, reject, or change source evidence.
+**Implementation:** `src/document_reader.py`
 
-## 5. Nonfunctional Requirements
+**Status:** Implemented
 
-### NFR-01: Explainability
+### FR-02 — Field Extraction
 
-The system shall use documented deterministic rules for classifying extracted facts.
+**Requirement:** The system shall extract labeled field-value pairs from supported documents.
 
-### NFR-02: Traceability
+**Implementation:** `src/document_reader.py`
 
-Each extracted fact shall retain its source document name and original line number.
+**Status:** Implemented
 
-### NFR-03: Testability
+### FR-03 — Source Traceability
 
-Core processing components shall be independently testable using Python's unittest framework.
+**Requirement:** The system shall preserve the original source filename and line number for extracted information.
 
-The optional AI component shall support mocked testing without requiring live API calls.
+**Implementation:** Document reading, discrepancy detection, and reporting components
 
-### NFR-04: Data Integrity
+**Status:** Implemented
 
-The system shall preserve original candidate values rather than silently replacing conflicting information.
+### FR-04 — Discrepancy Detection
 
-### NFR-05: Human Oversight
+**Requirement:** The system shall compare corresponding fields across documents and identify differences requiring attention.
 
-The system shall require an explicit human decision before a flagged value is considered approved.
+**Implementation:** `src/conflict_detector.py`
 
-AI suggestions shall remain advisory.
+**Status:** Implemented
 
-### NFR-06: Portability
+### FR-05 — Discrepancy Classification
 
-The prototype shall run with Python 3.10 or newer without third-party Python packages.
+**Requirement:** The system shall classify comparison results using defined categories.
 
-### NFR-07: AI Availability
+Supported classifications:
 
-The core document review workflow shall remain functional when the optional AI assistant is disabled or unavailable.
+- CONFLICT
+- MISSING INFORMATION
+- UNCERTAIN
+- CONSISTENT
+- SINGLE SOURCE
 
-### NFR-08: AI Configuration
+**Implementation:** `src/conflict_detector.py`
 
-The AI feature shall require explicit activation using `SOURCEVERIFY_ENABLE_AI=1`.
+**Status:** Implemented
 
-When enabled, it shall require an `OPENAI_API_KEY` to make live API requests.
+### FR-06 — Review Report Generation
 
-### NFR-09: Privacy Awareness
+**Requirement:** The system shall organize comparison results and identify fields requiring human review.
 
-The prototype shall use synthetic demonstration data.
+**Implementation:** `src/review_report.py`
 
-The optional AI request shall use `store: false`, while recognizing that this setting alone does not establish complete confidentiality or production privacy compliance.
+**Status:** Implemented
 
-### NFR-10: Maintainability
+### FR-07 — Human Review
 
-Document reading, discrepancy detection, AI assistance, human review, persistence, and reporting shall remain separate modules.
+**Requirement:** The system shall allow a human reviewer to examine flagged information and record a decision.
 
-## 6. Example Acceptance Scenarios
+Supported decisions:
 
-### Scenario A: Conflicting Incident Dates
+- APPROVED
+- NEEDS FOLLOW-UP
+- REJECTED
 
-**Given:**
+**Implementation:** `src/human_review.py` and `src/review_workbench.py`
 
-- An intake form containing "Incident Date: May 12, 2026"
-- An incident report containing "Incident Date: May 14, 2026"
+**Status:** Implemented
 
-**When:**
+### FR-08 — Review Input Validation
 
-- SourceVerify reads and analyzes both documents
+**Requirement:** The system shall require a reviewer name and explanation for recorded decisions.
 
-**Then:**
+An APPROVED decision shall also require an approved value.
 
-1. The incident date is classified as CONFLICT.
-2. Both candidate values are retained.
-3. Each value is associated with its source document and line number.
-4. The discrepancy appears in the human review workbench.
-5. A reviewer can record a decision and explanation.
-6. The final JSON report includes the evidence and recorded decision.
+**Implementation:** `src/human_review.py`
 
-**Status:** Validated using synthetic documents and automated tests.
+**Status:** Implemented
 
-### Scenario B: Optional AI Follow-Up Suggestion
+### FR-09 — Review History
 
-**Given:**
+**Requirement:** The system shall store completed review records in a local JSON file.
 
-- A flagged discrepancy
-- AI assistance enabled
-- A simulated successful API response
+**Implementation:** `src/review_storage.py`
 
-**When:**
+**Status:** Implemented
 
-- The human review workbench requests an AI suggestion
+### FR-10 — JSON Report Export
 
-**Then:**
+**Requirement:** The system shall export a structured report containing comparison results, source evidence, and human review information.
 
-1. The assistant receives the flagged field and source evidence.
-2. A neutral follow-up question is returned.
-3. The question appears in the review workbench.
-4. The reviewer retains control of the final decision.
+**Implementation:** `src/report_exporter.py`
 
-**Status:** Validated using mocked API responses.
+**Status:** Implemented
 
-Live model behavior has not been evaluated.
+### FR-11 — Command-Line Execution
 
-### Scenario C: AI Unavailable
+**Requirement:** The system shall provide a reproducible command-line workflow for running the demonstration.
 
-**Given:**
+**Implementation:** `src/main.py`
 
-- AI assistance enabled
-- No valid API key available
+**Status:** Implemented
 
-**When:**
+Execution command:
 
-- SourceVerify attempts to request an AI suggestion
+```bash
+python3 -m src.main
+```
 
-**Then:**
+### FR-12 — Optional AI Follow-Up Suggestions
 
-1. The application displays an AI-unavailable message.
-2. No AI suggestion is returned.
-3. The reviewer can continue reviewing flagged evidence.
-4. The application can complete the workflow and export its report.
+**Requirement:** When explicitly enabled and correctly configured, the system shall support AI-generated follow-up suggestions for flagged information.
 
-**Status:** Validated through automated tests and a manual missing-key demonstration.
+The assistant shall not automatically resolve discrepancies or replace human decisions.
 
-## 7. Verification Evidence
+**Implementation:** `src/ai_review_assistant.py`
 
-The prototype has successfully demonstrated:
+**Status:** Implemented as an optional integration; tested using mocked responses rather than live API calls.
 
-- Six analyzed fields
-- Three fields requiring human review
-- Three consistent fields
-- Three recorded review decisions during the demonstrated session
-- Source-document and line-number traceability
-- Successful JSON report generation
-- 45 passing automated tests
-- Five AI assistant tests using mocked responses
-- Two AI-workbench integration tests using mocked responses
-- Graceful continuation when the AI API key is missing
+### FR-13 — Graceful AI Unavailability
 
-The latest verified automated test execution reported:
+**Requirement:** The core review workflow shall remain usable when the optional AI feature is disabled or unavailable.
 
-```text id="ej6s4x"
-Ran 45 tests in 0.025s
+**Implementation:** AI assistant and review workbench integration
+
+**Status:** Implemented and tested
+
+## 3. Nonfunctional Requirements
+
+### NFR-01 — Explainability
+
+The system shall use defined comparison rules and provide understandable discrepancy classifications.
+
+**Status:** Implemented within the supported structured-data scope
+
+### NFR-02 — Traceability
+
+The system shall preserve source references so reviewers can locate original evidence.
+
+**Status:** Implemented
+
+### NFR-03 — Testability
+
+Core components shall support automated testing using Python's unittest framework.
+
+**Status:** Implemented
+
+### NFR-04 — Maintainability
+
+The implementation shall separate major responsibilities into modules.
+
+**Status:** Implemented
+
+### NFR-05 — Reproducibility
+
+The repository shall provide instructions for running the prototype and automated tests.
+
+**Status:** Implemented
+
+### NFR-06 — Human Authority
+
+The system shall require human decisions for flagged discrepancies rather than automatically selecting a correct source.
+
+**Status:** Implemented
+
+### NFR-07 — Privacy Boundaries
+
+The academic demonstration shall use synthetic information rather than confidential client records.
+
+**Status:** Satisfied for the documented demonstration
+
+Production-grade privacy controls are not implemented.
+
+### NFR-08 — Reliability
+
+The prototype shall handle representative invalid inputs and exception conditions without silently treating unresolved discrepancies as confirmed facts.
+
+**Status:** Implemented for tested scenarios
+
+### NFR-09 — Security
+
+The project shall avoid committing API credentials and shall document security limitations.
+
+**Status:** Documented for the prototype
+
+Authentication, encryption, and production security controls remain out of scope.
+
+## 4. Requirements Traceability Matrix
+
+| Requirement | Primary Component | Validation |
+|---|---|---|
+| FR-01 | document_reader.py | Document reader tests |
+| FR-02 | document_reader.py | Extraction tests |
+| FR-03 | Document reader and reporting modules | Source traceability tests |
+| FR-04 | conflict_detector.py | Conflict detection tests |
+| FR-05 | conflict_detector.py | Classification tests |
+| FR-06 | review_report.py | Review report tests |
+| FR-07 | human_review.py, review_workbench.py | Human review and workbench tests |
+| FR-08 | human_review.py | Reviewer input validation tests |
+| FR-09 | review_storage.py | Review storage tests |
+| FR-10 | report_exporter.py | Report exporter tests |
+| FR-11 | main.py | Interactive end-to-end demonstration |
+| FR-12 | ai_review_assistant.py | Mocked AI integration tests |
+| FR-13 | AI assistant and workbench | AI-disabled and missing-configuration tests |
+
+This matrix links the implemented functionality to the supporting validation activities.
+
+## 5. Validation Results
+
+The final automated test suite was executed using:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The observed result was:
+
+```text
+Ran 45 tests
 
 OK
 ```
 
-All tests used synthetic data.
+- Total tests: 45
+- Passed: 45
+- Failures: 0
+- Errors: 0
 
-No live OpenAI API request was performed during the documented validation.
+The test suite covers document processing, discrepancy detection, source traceability, human review, persistence, exporting, and optional AI integration.
 
-Additional validation details are available in `docs/TEST_RESULTS.md`.
+AI integration tests used mocked responses.
 
-## 8. Scope and Constraints
+No live API testing or real-law-office validation is claimed.
 
-### Included
+## 6. End-to-End Demonstration
 
-- Structured text ingestion
-- Rule-based discrepancy comparison
-- Classification of conflicts, missing information, and uncertainty
-- Source traceability
-- Human review and decision recording
-- JSON persistence
-- Structured report export
-- Optional AI-assisted follow-up questions
-- AI failure handling
-- Automated testing
+The prototype processed two synthetic case documents:
 
-### Excluded
+- `data/intake_form.txt`
+- `data/incident_report.txt`
 
-- Real client documents
-- PDF and Word document parsing
-- AI-based document extraction
-- AI-based discrepancy classification
-- Automatic legal determinations
-- User authentication
-- Role-based authorization
-- Secure production storage
-- Production deployment
-- Stakeholder usability testing
-- Live AI quality evaluation
+Six fields were compared.
 
-The optional AI assistant generates follow-up suggestions only. It does not replace deterministic discrepancy detection.
+Three fields were consistent, and three required review.
 
-## 9. Future Requirements
+| Field | Classification | Observed Values |
+|---|---|---|
+| Incident Date | CONFLICT | May 12, 2026 / May 14, 2026 |
+| Injury Description | MISSING INFORMATION | Empty / Back pain |
+| Incident Time | UNCERTAIN | Unknown / 3:30 PM |
 
-Potential future enhancements include:
+The reviewer recorded three NEEDS FOLLOW-UP decisions with explanations.
 
-- Support for PDF, Word, and scanned documents
-- AI-assisted extraction from unstructured documents
-- Secure user authentication
-- Database-backed case records
-- Role-based reviewer permissions
+The application saved review history and exported a JSON report.
+
+## 7. Out-of-Scope Requirements
+
+The following capabilities were not implemented:
+
+- PDF and Word document ingestion
+- OCR for scanned documents
+- Unstructured document extraction
 - A graphical user interface
-- Larger-scale evaluation using synthetic cases
-- Authorized stakeholder usability testing
-- Live AI response quality and reliability evaluation
-- Security and privacy assessment before any real-client deployment
+- Authentication and role-based access control
+- Secure database-backed storage
+- Production deployment
+- Real client-data processing
+- Independent factual verification
+- Automatic legal conclusions
+- Real-world law-office validation
 
-These are proposed enhancements, not implemented features.
+These limitations define the boundaries of the current prototype.
 
-## 10. Requirements Validation Conclusion
+## 8. Future Requirements
 
-SourceVerify implements the core requirements for document comparison, source traceability, human review, and report export.
+Potential future requirements include:
 
-The optional AI assistant extends the workflow by providing advisory follow-up suggestions without changing the deterministic classification process.
+- Support for additional document formats
+- Secure case management
+- Improved extraction from unstructured documents
+- A graphical reviewer interface
+- Role-based access permissions
+- Database-backed persistence
+- Stronger audit logging
+- Stakeholder usability evaluation
+- Expanded testing datasets
+- Live AI evaluation with appropriate safeguards
 
-The 45 passing automated tests and end-to-end demonstrations support the prototype's behavior within its tested scope.
+These are proposed improvements, not completed features.
 
-Further evaluation is necessary before the system could be considered suitable for real law-office use.
+## 9. Requirements Conclusion
+
+SourceVerify implements a focused document discrepancy review workflow with source traceability, deterministic classification, human review, and JSON reporting.
+
+The final prototype demonstrates its core requirements using synthetic data and 45 passing automated tests.
+
+Its current scope is appropriate for an academic proof of concept, while real-world deployment would require additional stakeholder validation, security controls, and document-processing capabilities.
