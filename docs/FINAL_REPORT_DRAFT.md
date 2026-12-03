@@ -1,5 +1,5 @@
-
 # SourceVerify
+
 ## Final Solution Design and Implementation Report
 
 **Course:** CEN4010 — Principles of Software Engineering  
@@ -12,649 +12,278 @@
 
 ## 1. Executive Summary
 
-SourceVerify is a Python-based software prototype designed to help law-office intake staff identify inconsistent, missing, and uncertain information across case-related documents.
+SourceVerify is a Python command-line prototype for identifying discrepancies between structured legal case-intake documents. It extracts labeled information, compares corresponding fields using deterministic rules, retains filenames and line numbers, presents findings for human review, and exports a JSON report with review decisions. An optional AI assistant can suggest follow-up questions but cannot determine which source is correct or approve a value.
 
-The project addresses a specific problem: information recorded in separate intake documents may disagree, and those discrepancies may be overlooked during manual review.
+The problem was informed by secondary research and a December 2, 2026 interview with an anonymous practicing litigation attorney. The interview supported the importance of reviewing conflicting facts and preserving original evidence; it was not a product evaluation.
 
-SourceVerify demonstrates a structured approach to identifying these issues while preserving the original evidence and requiring human judgment.
+In the recorded local demonstration, SourceVerify compared two synthetic documents, analyzed six fields, flagged three for review, recorded three `NEEDS FOLLOW-UP` decisions, and exported a JSON report. The last documented automated test execution reported **45 tests passed, zero failures, zero errors**. The project is an academic prototype, not a production legal application.
 
-The implemented system reads structured text documents, extracts labeled facts, compares corresponding information, identifies discrepancies, and presents flagged fields to a human reviewer. The reviewer records a decision and explanation, and the application exports a structured JSON report.
+## 2. GitHub Repository and Prototype Access
 
-An optional AI review assistant can also suggest neutral follow-up questions for flagged discrepancies. The AI feature does not determine which source is correct or replace human review.
+**Repository:** https://github.com/Jakers2919/SourceVerify
 
-The prototype was validated using synthetic documents and Python's unittest framework. All 45 automated tests passed. In the end-to-end demonstration, the system analyzed six fields, flagged three for review, recorded three human decisions, and generated a JSON report.
+**Access method:** Reproducible local execution; no hosted application is claimed.
 
-The project demonstrates modular software design, requirements traceability, explainable analysis, AI-assisted development, automated testing, and human oversight.
+From the repository root, run:
 
-## 2. Problem Definition
+```bash
+python3 -m src.main
+```
 
-### 2.1 Problem Background
+Run the automated tests with:
 
-Law-office intake workflows may involve collecting information from multiple documents, including client intake forms and incident reports.
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-Information in these documents may be inconsistent or incomplete.
+Python 3.10 or newer is recommended. The default workflow uses the Python standard library and included synthetic input files; it does not require an API key. Setup instructions and sample results are provided in `README.md` and `docs/TEST_RESULTS.md`.
 
-For example, a client intake form might record an incident date as May 12, 2026, while a separate incident report records May 14, 2026.
+## 3. Problem Scenario and Stakeholder Evidence
 
-Without a systematic comparison process, staff may need to locate and compare information manually.
+### 3.1 Problem Scenario
 
-An overlooked discrepancy could require additional follow-up or contribute to inaccurate case records.
+Legal case-intake staff may receive overlapping information in intake forms, incident reports, and related records. A date, time, or description can be recorded differently across documents. Manual comparison requires reviewers to notice the difference, locate the original sources, and determine whether clarification is needed. A simple summary that hides conflicting values would not solve this problem.
 
-### 2.2 Specific Problem Addressed
+The prototype's demonstration scenario includes an intake form reporting an incident on **May 12, 2026** and an incident report reporting **May 14, 2026**. Neither date can be accepted solely because it appears in a source document. The appropriate system behavior is to flag the difference, show the evidence, and request human review.
 
-SourceVerify focuses on identifying contradictions, missing information, and uncertain values across structured case-intake documents.
+### 3.2 Intended Users
 
-The prototype is intended to support document review, not automate legal judgment.
+Primary intended users are legal intake specialists and legal assistants who organize incoming case information. Attorneys and supervising staff are secondary stakeholders who may need to inspect unresolved discrepancies and review records. These are intended user roles, not evidence of adoption.
 
-Its central question is:
+### 3.3 Research Method and Findings
 
-**Can a lightweight software tool identify discrepancies between intake documents, preserve the supporting evidence, and help a human reviewer document the appropriate next step?**
+Initial problem definition used secondary research about litigation-related document workflows. On **December 2, 2026**, the developer conducted a phone interview with an anonymous practicing litigation attorney. The interview was qualitative and occurred after the initial prototype had been built.
 
-### 2.3 Intended Stakeholders
+The stakeholder described the importance of checking inconsistent dates, timelines, and descriptions against original records, following up when facts disagree, and avoiding errors introduced by premature assumptions. The discussion also raised concerns about accuracy, confidentiality, and false positives. Potential future enhancements included handling common office document formats and prioritizing findings.
 
-The primary intended users are law-office intake specialists and legal assistants responsible for reviewing incoming case information.
+These observations informed the rationale for source traceability, human decision authority, and a bounded comparison workflow. They do **not** constitute a usability test, a firm endorsement, proof of market demand, or evidence of measured time savings. The interview is documented in `STAKEHOLDER_RESEARCH.md` without identifying the participant.
 
-Secondary intended users are attorneys who may need to understand unresolved discrepancies and examine recorded review decisions.
+### 3.4 Problem-to-Solution Fit
 
-These are proposed users, not confirmed participants in a pilot study.
+| Observed problem or concern | SourceVerify response | Current boundary |
+|---|---|---|
+| Conflicting facts across documents | Compare corresponding labeled fields | Does not determine which value is true |
+| Need to inspect original evidence | Retain source filenames and line numbers | Requires structured text input |
+| Need for reviewer follow-up | Interactive review decisions and explanations | No shared team workflow |
+| Accuracy and false-positive concerns | Deterministic rules and human oversight | No real-world accuracy benchmark |
+| Confidentiality concerns | Synthetic demonstration data; AI off by default | No production security controls |
 
-### 2.4 Research and Evidence
+## 4. Requirements Analysis
 
-The project used publicly available secondary research to understand relevant legal-industry workflows.
+### 4.1 Requirements Approach
 
-Holland & Knight LLP's litigation practice provides an example of a legal environment involving complex case-related documentation.
+Requirements were developed from the proposed intake-review scenario, selected academic scope, and later stakeholder feedback. The implemented specification contains **13 functional requirements (FR-01–FR-13)** and **9 nonfunctional requirements (NFR-01–NFR-09)**. The authoritative descriptions, identifiers, acceptance criteria, and implementation mappings are maintained in `REQUIREMENTS.md`.
 
-The publicly documented professional background of litigation partner James P. Chivilo provides additional context involving litigation, claims, and document management.
+The functional requirements collectively cover structured document reading, labeled field extraction, source traceability, discrepancy detection and classification, report preparation, human review and input validation, local review history, JSON export, command-line execution, and optional AI behavior with a safe fallback. This report summarizes them rather than redefining their identifiers.
 
-These sources establish relevant professional context. They do not demonstrate that Holland & Knight, James P. Chivilo, or another law firm requested, endorsed, or evaluated SourceVerify.
+### 4.2 Key Nonfunctional Concerns
 
-No direct stakeholder interview, formal law-office partnership, or real-world pilot was conducted.
+| Concern | Design response | Evidence or limitation |
+|---|---|---|
+| Explainability | Defined comparison classifications | Classification tests |
+| Traceability | Filename and original line number retention | Source-reference tests |
+| Data integrity | Preserve conflicting candidate values | Report and export tests |
+| Human authority | Explicit reviewer decision and explanation | Human-review validation tests |
+| Testability | Independent Python modules and `unittest` | 45 tests in recorded run |
+| Availability without AI | Optional integration disabled by default | Mocked configuration/fallback tests |
+| Privacy | Synthetic inputs in demonstration | Production protections absent |
 
-Accordingly, the project demonstrates technical feasibility within a synthetic test environment rather than verified market demand or measured operational improvement.
+### 4.3 Scope and Acceptance
 
-### 2.5 Project Objectives
+**In scope:** Structured UTF-8 text documents, deterministic comparison, five classifications, evidence references, interactive review, local JSON persistence, JSON report export, and optional AI-generated follow-up suggestions.
 
-SourceVerify was designed to:
+**Out of scope:** Arbitrary PDF/Word/scanned input, semantic fact verification, automatic legal decisions, graphical interface, multiuser authentication, secure production storage, and a live law-office deployment.
 
-1. Extract labeled information from structured text documents.
-2. Identify conflicting, missing, and uncertain values.
-3. Preserve source filenames and original line numbers.
-4. Present flagged information for human review.
-5. Require reviewer identification and explanations.
-6. Store review decisions and export structured results.
-7. Provide an optional AI-generated follow-up question without automating legal decisions.
-8. Validate implemented behavior through automated tests and a reproducible demonstration.
+The main acceptance scenario requires the system to detect the two different incident dates, retain both sources, present the finding for human review, save a decision, and export the result. Additional tests cover missing or uncertain values, invalid review inputs, and AI unavailability.
 
-## 3. Software Requirements
+## 5. Solution Architecture
 
-### 3.1 Requirements Engineering Approach
+![SourceVerify architecture diagram](SourceVerify_Architecture_Diagram.png)
 
-SourceVerify's requirements were derived from the identified legal-intake discrepancy problem, the intended reviewer workflow, and the capabilities selected for the academic prototype.
+**Figure 1. SourceVerify component and data-flow diagram.** The core comparison workflow is deterministic. Optional AI suggestions are separate from reviewer decisions. The image is stored at `docs/SourceVerify_Architecture_Diagram.png`.
 
-The requirements prioritize explainability, source traceability, human oversight, and testability.
+### 5.1 Architectural Structure
 
-Because no direct stakeholder interview or pilot was conducted, these requirements represent a proposed solution design rather than formally validated stakeholder requirements.
-
-### 3.2 Functional Requirements
-
-| ID | Requirement |
-|---|---|
-| FR-01 | Read structured text documents |
-| FR-02 | Extract labeled field-value pairs |
-| FR-03 | Preserve source filenames and line numbers |
-| FR-04 | Detect conflicting values |
-| FR-05 | Identify missing and uncertain information |
-| FR-06 | Classify consistent and single-source information |
-| FR-07 | Generate a structured discrepancy report |
-| FR-08 | Display flagged evidence for human review |
-| FR-09 | Record human review decisions |
-| FR-10 | Require reviewer identification and explanations |
-| FR-11 | Save and retrieve review history |
-| FR-12 | Export structured analysis and review results to JSON |
-| FR-13 | Preserve source evidence in exported reports |
-| FR-14 | Provide an optional AI follow-up question assistant |
-| FR-15 | Keep the AI assistant disabled by default |
-| FR-16 | Continue the core workflow when AI is unavailable |
-| FR-17 | Prevent AI suggestions from automatically resolving discrepancies |
-| FR-18 | Support automated testing of AI integration using simulated responses |
-
-The detailed requirements and their implementation and verification mappings are documented in `REQUIREMENTS.md`.
-
-### 3.3 Nonfunctional Requirements
-
-**Explainability:** Discrepancy classifications must follow documented deterministic rules.
-
-**Traceability:** Extracted facts must retain source document names and original line numbers.
-
-**Data Integrity:** Conflicting source values must remain available for inspection rather than being silently overwritten.
-
-**Human Oversight:** A reviewer must explicitly decide how flagged information should be handled.
-
-**Testability:** Core components must support automated unit testing.
-
-**Portability:** The prototype must run locally using Python and its standard library.
-
-**Resilience:** Failure of the optional AI assistant must not prevent deterministic analysis or human review.
-
-**Privacy:** Testing must use synthetic information rather than confidential client records.
-
-### 3.4 Project Scope
-
-The implemented prototype includes structured text ingestion, rule-based comparison, evidence traceability, interactive human review, JSON persistence, report export, and optional AI-assisted follow-up questions.
-
-The prototype does not include PDF or Word ingestion, production authentication, secure multiuser storage, a graphical interface, or automated legal determinations.
-
-### 3.5 Acceptance Criteria
-
-The primary acceptance scenario uses two synthetic documents with different incident dates.
-
-The system must classify the dates as conflicting, retain both values and their source references, display the discrepancy to a reviewer, record a human decision, and include the result in the exported report.
-
-Additional acceptance scenarios verify that a mocked AI response can provide a follow-up suggestion and that a missing API key does not prevent the normal review process.
-
-## 4. System Architecture and Design
-
-### 4.1 Architectural Approach
-
-SourceVerify uses a modular Python architecture.
-
-The system separates document ingestion, discrepancy classification, report generation, human review, persistence, and optional AI assistance.
-
-This separation makes components easier to test independently and allows the core workflow to operate without an external AI service.
-
-### 4.2 System Workflow
-
-The primary processing sequence is:
-
-1. Read synthetic intake documents.
-2. Extract labeled facts and source references.
-3. Compare corresponding fields using deterministic rules.
-4. Generate classifications and identify flagged information.
-5. Present flagged evidence to the human review workbench.
-6. Optionally request an AI-generated follow-up question.
-7. Collect reviewer decisions and explanations.
-8. Save review history.
-9. Export the completed case report as JSON.
-
-The optional AI feature supports the review stage but does not replace any required human decision.
-
-### 4.3 Component Design
+SourceVerify uses a modular Python design. The command-line entry point coordinates document reading, comparison, report generation, human review, persistence, and export. Each component has a defined responsibility so that behavior can be tested independently.
 
 | Component | Responsibility |
 |---|---|
-| `document_reader.py` | Extracts labeled facts and preserves source information |
-| `conflict_detector.py` | Classifies matching, conflicting, missing, and uncertain information |
-| `review_report.py` | Organizes analysis results and identifies fields requiring review |
-| `human_review.py` | Defines and validates reviewer decisions |
-| `review_workbench.py` | Presents evidence and collects human review input |
-| `ai_review_assistant.py` | Optionally generates a neutral follow-up question |
-| `review_storage.py` | Stores and retrieves review history |
-| `report_exporter.py` | Generates structured JSON reports |
-| `main.py` | Coordinates the application workflow |
+| `src/main.py` | Orchestrates the end-to-end CLI workflow |
+| `src/document_reader.py` | Reads labeled text and records source locations |
+| `src/conflict_detector.py` | Compares corresponding fields and classifies results |
+| `src/review_report.py` | Organizes analysis findings for review |
+| `src/review_workbench.py` | Displays findings and collects reviewer input |
+| `src/human_review.py` | Represents and validates review decisions |
+| `src/review_storage.py` | Saves and retrieves local review history |
+| `src/report_exporter.py` | Writes the structured JSON case report |
+| `src/ai_review_assistant.py` | Optionally suggests follow-up questions |
 
-### 4.4 Discrepancy Classification
+### 5.2 Design Choices and Alternatives
 
-SourceVerify uses five classification categories.
+A deterministic comparison engine was selected instead of an AI-first decision engine because its classifications are reproducible and can be verified using specific test cases. An AI-only approach could produce variable outputs and make the basis for a classification harder to inspect. The optional assistant is therefore restricted to proposing questions after a finding is identified.
+
+Structured text was chosen over immediate PDF or scanned-document ingestion to keep extraction reliable and the implementation feasible within the course scope. Local JSON was chosen over a database to make the prototype easy to run and inspect; it is not an appropriate substitute for secure production case storage. A CLI was selected over a graphical interface to focus development on the comparison and review workflow.
+
+### 5.3 Decision Authority and Trust Boundaries
+
+The comparison engine identifies conditions requiring attention; it does not verify real-world truth. A human reviewer chooses `APPROVED`, `NEEDS FOLLOW-UP`, or `REJECTED`, supplies a name and explanation, and provides an approved value when required. Optional AI output cannot change classifications or finalize decisions.
+
+All demonstration inputs are synthetic. The system lacks production authentication, encryption, secure retention controls, and formal audit protections. Sending confidential case information to an external AI service would require separate legal, privacy, and security review.
+
+## 6. Solution Design: How the System Works
+
+### 6.1 Input and Extraction
+
+The included `data/intake_form.txt` and `data/incident_report.txt` contain labeled fields. The document reader extracts the values and retains each field's source filename and original line number.
+
+### 6.2 Comparison and Classification
+
+Corresponding fields are grouped and compared using defined rules. The supported categories are:
 
 | Classification | Meaning |
 |---|---|
-| CONFLICT | Multiple different known values are present |
-| MISSING INFORMATION | A required comparison contains an empty value |
-| UNCERTAIN | A value indicates uncertainty, such as "Unknown" |
-| CONSISTENT | Corresponding known values match |
-| SINGLE SOURCE | Information is available from only one source |
+| `CONFLICT` | Different known values are present |
+| `MISSING INFORMATION` | A comparison includes an empty value |
+| `UNCERTAIN` | A value indicates uncertainty, such as `Unknown` |
+| `CONSISTENT` | Corresponding known values match |
+| `SINGLE SOURCE` | A field is present in only one source |
 
-The classifications identify conditions requiring attention. They do not independently establish which facts are true.
+These labels indicate what was observed in the documents; they do not establish which underlying fact is correct.
 
-### 4.5 Source Traceability
+### 6.3 Human Review
 
-Each extracted fact retains its field name, value, source filename, and original line number.
+The workbench presents flagged fields with their evidence. The reviewer records a decision and explanation. An approval additionally requires an approved value. Review records include reviewer information and timestamps.
 
-Source references remain associated with the evidence through discrepancy analysis and report generation.
+### 6.4 Persistence and Export
 
-This allows reviewers to inspect the underlying information rather than relying exclusively on a summary.
+Completed reviews are stored locally in `data/review_history.json`. The application exports the current case analysis and review information to `data/case_report.json`. These generated files are excluded from Git version control.
 
-### 4.6 Human Review Design
+### 6.5 Optional AI Assistance
 
-The review workbench displays flagged information and asks the reviewer to choose one of three decisions:
+When explicitly enabled with `SOURCEVERIFY_ENABLE_AI=1` and a valid `OPENAI_API_KEY`, the optional integration can request follow-up question suggestions through the OpenAI Responses API. It is disabled by default. Missing configuration or unavailable suggestions do not prevent the deterministic review workflow from continuing. Validation used mocked responses; no live model-quality results are claimed.
 
-- APPROVED
-- NEEDS FOLLOW-UP
-- REJECTED
+## 7. Implementation Process
 
-The application requires reviewer identification and an explanation.
+### 7.1 Development Environment
 
-An approved decision also requires an approved value.
+SourceVerify was developed in Visual Studio Code on macOS using Python, Git, and GitHub. Core functionality uses Python's standard library. Automated tests use `unittest`.
 
-These controls ensure that the prototype does not automatically resolve contradictory information.
+### 7.2 Incremental Development
 
-### 4.7 Optional AI Integration
+Development progressed from problem definition and requirements to document parsing, comparison rules, report organization, human review, local persistence, optional AI integration, automated tests, and documentation. The repository commit history and `AI_DEVELOPMENT_LOG.md` provide supporting process evidence.
 
-SourceVerify includes an optional AI assistant implemented using the OpenAI Responses API.
+### 7.3 Example Debugging Correction
 
-The assistant is designed to suggest a short, neutral follow-up question based on a flagged discrepancy and its source evidence.
+During integration testing, code attempted to access a `ReviewDecision` object with dictionary-style indexing. This produced a `TypeError` because the object was not subscriptable. The tests were corrected to use the object's attributes. The subsequent recorded test run passed all 45 tests. This is an example of why AI-assisted code and tests were executed and corrected rather than accepted without verification.
 
-The feature is disabled by default and requires an explicit configuration setting.
+### 7.4 AI-Assisted Development Disclosure
 
-A live request additionally requires an API key.
+ChatGPT assisted with planning, candidate code, debugging, tests, architecture explanations, and documentation. The developer ran the application, inspected outputs, addressed errors, and maintained the repository. Development assistance is distinct from the optional AI feature inside SourceVerify. The full disclosure is in `AI_DEVELOPMENT_LOG.md`.
 
-If the AI assistant is unavailable, the application continues with its deterministic analysis and human review workflow.
+## 8. Validation Evidence
 
-The AI assistant does not classify discrepancies, approve evidence, determine legal outcomes, or replace reviewer judgment.
+### 8.1 Automated Test Results
 
-During project validation, AI behavior was tested using mocked responses. No live OpenAI API request was performed.
+The documented test command is:
 
-### 4.8 Design Rationale
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-The architecture intentionally keeps deterministic analysis separate from generative AI assistance.
+The last recorded execution reported:
 
-This design supports predictable classifications, independent unit testing, and graceful operation when external AI services are unavailable.
+```text
+Ran 45 tests
 
-It also limits the AI assistant to a supporting role while preserving human authority over review decisions.
+OK
+```
 
-
-## 5. Implementation
-
-### 5.1 Development Environment
-
-SourceVerify was implemented in Python using Visual Studio Code on macOS.
-
-The project uses Python's standard library for document processing, discrepancy detection, local JSON storage, and automated testing.
-
-Git and GitHub were used for version control and source-code management.
-
-The implementation was developed incrementally, with individual components tested before additional functionality was introduced.
-
-### 5.2 Document Processing
-
-The document reader processes structured UTF-8 text files containing labeled field-value pairs.
-
-For each extracted field, the application records the original value, source document, and line number.
-
-The demonstration uses two synthetic files:
-
-- `data/intake_form.txt`
-- `data/incident_report.txt`
-
-These documents contain deliberately inconsistent information for testing purposes.
-
-### 5.3 Discrepancy Detection
-
-The conflict detector groups corresponding fields and compares their normalized values.
-
-It identifies conflicting, missing, uncertain, consistent, and single-source information.
-
-The detector does not attempt to determine which conflicting value is factually correct.
-
-Instead, flagged results are forwarded to the human review workbench.
-
-### 5.4 Human Review and Decision Storage
-
-The review workbench presents flagged fields alongside their source evidence.
-
-The reviewer enters a name, selects a decision, and provides an explanation.
-
-Review decisions are validated and saved with timestamps.
-
-The system maintains review history using local JSON storage.
-
-### 5.5 Report Generation
-
-After the review process, SourceVerify generates a structured JSON report.
-
-The exported report contains analysis summaries, field classifications, source references, and recorded human decisions.
-
-The generated report is saved to:
-
-`data/case_report.json`
-
-This output provides a reproducible record of the synthetic case review.
-
-### 5.6 Optional AI Review Assistant
-
-The optional AI assistant is implemented in `src/ai_review_assistant.py`.
-
-It is designed to use the OpenAI Responses API to suggest neutral follow-up questions for flagged discrepancies.
-
-The assistant is disabled by default.
-
-It can be enabled by setting `SOURCEVERIFY_ENABLE_AI=1`, and live requests require an `OPENAI_API_KEY`.
-
-The assistant is not responsible for discrepancy classification or approval decisions.
-
-Its integration includes error handling so that the application can continue if AI assistance is unavailable.
-
-The AI integration was tested using mocked responses rather than live API requests.
-
-### 5.7 Version Control
-
-The project source code and documentation are maintained in a GitHub repository.
-
-Repository:
-
-https://github.com/Jakers2919/SourceVerify
-
-The commit history documents incremental implementation, testing, AI integration, and documentation updates.
-
-## 6. Testing and Validation
-
-### 6.1 Testing Strategy
-
-SourceVerify was validated through automated unit tests and interactive end-to-end execution.
-
-Testing focused on the reliability of document processing, discrepancy classification, source traceability, human review, JSON export, and optional AI integration.
-
-All demonstration data was synthetic.
-
-No confidential legal records were used.
-
-### 6.2 Automated Testing Results
-
-The final recorded automated test run completed successfully.
-
-**Test command:**
-
-`python3 -m unittest discover -s tests -v`
-
-**Observed result:**
-
-- Total tests: 45
-- Passed: 45
-- Failures: 0
-- Errors: 0
-
-The test suite covers document reading, conflict detection, report generation, reviewer input validation, review history, source traceability, AI assistant behavior, and workbench integration.
-
-The optional AI tests use mocked responses to verify expected integration behavior without making live API requests.
-
-### 6.3 End-to-End Demonstration
-
-The prototype was executed using:
-
-`python3 -m src.main`
-
-The application processed two synthetic documents and compared six fields.
-
-| Measurement | Observed Result |
+| Metric | Recorded result |
 |---|---:|
-| Total fields analyzed | 6 |
-| Fields requiring review | 3 |
-| Consistent fields | 3 |
-| Human review decisions | 3 |
-| JSON reports generated | 1 |
+| Total tests | 45 |
+| Passed | 45 |
+| Failures | 0 |
+| Errors | 0 |
 
-The three flagged fields represented different discrepancy categories.
+Tests cover extraction, classification, source traceability, reporting, reviewer validation, review history, JSON export, and optional AI integration with mocked responses. These are recorded results, not a claim that tests were rerun after every documentation edit.
 
-### 6.4 Detected Discrepancies
+### 8.2 End-to-End Demonstration
 
-**Incident Date — CONFLICT**
+Run from the repository root:
 
-The intake form recorded May 12, 2026, while the incident report recorded May 14, 2026.
+```bash
+python3 -m src.main
+```
 
-The application identified the conflicting dates and preserved their source references.
+The documented demonstration used two synthetic documents and analyzed six fields. Three were consistent; three required review.
 
-**Injury Description — MISSING INFORMATION**
+| Field | Intake form | Incident report | Classification |
+|---|---|---|---|
+| Incident date | May 12, 2026 | May 14, 2026 | `CONFLICT` |
+| Injury description | Empty | Back pain | `MISSING INFORMATION` |
+| Incident time | Unknown | 3:30 PM | `UNCERTAIN` |
 
-The intake form contained an empty injury description, while the incident report recorded "Back pain."
+The reviewer `Test Reviewer` recorded three `NEEDS FOLLOW-UP` decisions with explanations. The application saved review history and generated one JSON case report. Repeated local executions may add history records; those records are not evidence of distinct real cases.
 
-The application identified the missing information and flagged it for review.
+### 8.3 Output Inspection and Exception Cases
 
-**Incident Time — UNCERTAIN**
+The exported JSON was inspected using:
 
-The intake form recorded "Unknown," while the incident report recorded "3:30 PM."
+```bash
+python3 -m json.tool data/case_report.json
+```
 
-The application classified the information as uncertain and requested human review.
+Representative automated exception tests address missing source documents, invalid reviewer selections, missing names or explanations, incomplete approvals, empty history, no-review cases, missing AI configuration, and empty AI suggestions.
 
-The remaining three fields were classified as consistent.
+### 8.4 Evidence Interpretation
 
-### 6.5 Human Review Results
+| Evidence | Supports | Does not establish |
+|---|---|---|
+| 45 passing tests | Expected behavior for tested cases | Correctness for all inputs |
+| Local end-to-end run | Complete synthetic workflow | Production reliability |
+| JSON inspection | Readable exported JSON | Secure storage or tamper resistance |
+| Mocked AI tests | Integration and fallback behavior | Live suggestion quality |
+| One attorney interview | Problem relevance and design concerns | Usability, endorsement, or measured benefit |
 
-During the demonstration, the reviewer used the name `Test Reviewer`.
+Further details are in `docs/TEST_RESULTS.md`.
 
-Each flagged field received a `NEEDS FOLLOW-UP` decision and an accompanying explanation.
+## 9. Risks, Limitations, and Future Work
 
-The application successfully saved the review decisions and included them in the exported JSON report.
+### 9.1 Current Limitations
 
-The review history also accumulated records from repeated local test sessions. These records do not represent separate real-world legal cases.
+SourceVerify accepts structured labeled text, not arbitrary PDF, Word, or scanned files. It does not independently verify factual truth, understand complex legal meaning, or guarantee detection of every discrepancy. It uses local JSON rather than secure multiuser storage and lacks production authentication, encryption, and audit controls. The test corpus is synthetic and limited. Live AI suggestions have not been evaluated. No law-office pilot, measured time savings, or error-rate reduction is claimed.
 
-### 6.6 Error Handling
+### 9.2 Risk Controls in the Prototype
 
-Automated testing verified important exception scenarios, including:
+The demonstration uses synthetic data, preserves original evidence, keeps classifications deterministic, requires human decisions, and disables AI by default. These controls reduce some prototype risks but do not make the system suitable for confidential client data.
 
-- Missing source documents
-- Invalid reviewer selections
-- Missing reviewer names
-- Missing explanations
-- Incomplete approval information
-- Empty review history
-- Cases without fields requiring review
-- Missing AI configuration
-- Empty or unavailable AI suggestions
+### 9.3 Future Development
 
-The application also demonstrated that a missing API key does not prevent the core review workflow from completing.
-
-### 6.7 AI Integration Validation
-
-The AI assistant was evaluated using mocked API responses.
-
-The tests verified that the assistant could process synthetic discrepancy evidence and return a follow-up suggestion through the integration interface.
-
-Additional tests verified that the review workbench continues to function when no AI suggestion is available.
-
-A live OpenAI API request was not performed.
-
-Therefore, the testing supports the correctness of the implemented integration under simulated conditions, but it does not establish the quality or reliability of live model-generated suggestions.
-
-### 6.8 Validation Conclusion
-
-The observed results demonstrate that SourceVerify successfully completes its intended prototype workflow using the supplied synthetic documents.
-
-The system identifies discrepancies, preserves evidence, requires human review, stores decisions, and exports structured results.
-
-All 45 automated tests passed.
-
-These results support technical feasibility within the tested scope but do not establish production readiness or real-world effectiveness.
-
-
-## 7. Limitations and Risk Assessment
-
-### 7.1 Technical Limitations
-
-SourceVerify is an academic proof of concept rather than a production-ready legal application.
-
-The current implementation has several limitations.
-
-First, document processing is restricted to structured plain-text files. The prototype cannot directly extract information from arbitrary PDF, Word, or scanned documents.
-
-Second, discrepancy detection relies on deterministic comparisons. It does not perform semantic reasoning or independently verify whether extracted information is factually correct.
-
-Third, the prototype uses local JSON files rather than a production database.
-
-Fourth, the application does not implement authentication, role-based permissions, encrypted record storage, or production-grade audit controls.
-
-Finally, the prototype has been tested with a limited set of synthetic examples rather than a large collection of varied legal documents.
-
-### 7.2 AI Limitations
-
-The optional AI assistant is designed to suggest neutral follow-up questions.
-
-Its integration has been tested using mocked responses, but no live OpenAI API request was performed during validation.
-
-Consequently, the project does not establish the accuracy, consistency, or usefulness of suggestions generated by a live model.
-
-Generative AI may produce incorrect, irrelevant, or unsupported suggestions.
-
-For this reason, AI suggestions remain optional and do not determine discrepancy classifications or human review decisions.
-
-### 7.3 Stakeholder Validation Limitations
-
-The project used publicly available secondary research to establish relevant legal-industry context.
-
-No direct stakeholder interview, formal law-office evaluation, or pilot study was conducted.
-
-Therefore, the project does not claim verified demand, measured time savings, reduced error rates, or professional endorsement.
-
-### 7.4 Privacy and Security Risks
-
-Legal intake documents may contain confidential or personally identifiable information.
-
-Before real-world deployment, SourceVerify would require additional privacy and security controls.
-
-These would include access restrictions, secure storage, appropriate data-retention policies, audit logging, and careful review of any information transmitted to external AI services.
-
-No real client records were used during development or testing.
-
-## 8. AI-Assisted Development and Responsible Use
-
-### 8.1 Development Assistance
-
-ChatGPT was used as a development assistant during the creation of SourceVerify.
-
-Its contributions included implementation planning, candidate Python code, test suggestions, debugging assistance, architecture explanations, and technical documentation drafting.
-
-The application was developed incrementally in Visual Studio Code.
-
-Code changes were followed by local testing, inspection of results, and revisions where necessary.
-
-The complete development approach is described in `AI_DEVELOPMENT_LOG.md`.
-
-### 8.2 Debugging and Validation
-
-AI-assisted development did not eliminate the need for debugging.
-
-For example, integration tests initially attempted to access a `ReviewDecision` object using dictionary-style indexing.
-
-This produced a `TypeError` because the returned object was not subscriptable.
-
-The tests were corrected to use the appropriate object attributes.
-
-After the correction, the complete suite of 45 automated tests passed.
-
-This example demonstrates why generated code and test suggestions must be executed and verified rather than accepted without inspection.
-
-### 8.3 Distinction Between Development AI and Application AI
-
-SourceVerify uses AI in two distinct ways.
-
-The first is AI-assisted software development, where ChatGPT supported planning, coding, debugging, and documentation.
-
-The second is the optional AI review assistant implemented within the application.
-
-The application-level AI feature is designed to suggest follow-up questions but is disabled by default and was tested using mocked responses.
-
-These two uses should not be confused.
-
-The project does not claim that live generative AI successfully analyzed legal documents during the demonstration.
-
-### 8.4 Human Responsibility
-
-The student developer remains responsible for the submitted implementation, its behavior, testing, documentation, and limitations.
-
-Within the application, human reviewers remain responsible for deciding how flagged information should be handled.
-
-SourceVerify does not provide legal advice or independently determine which conflicting source is correct.
-
-## 9. Future Development
-
-Several improvements could extend SourceVerify beyond its current academic scope.
-
-### 9.1 Expanded Document Support
-
-Future versions could support PDF and Word documents, as well as scanned records using optical character recognition.
-
-This would allow the system to process a wider variety of intake materials.
-
-### 9.2 Improved Information Extraction
-
-Additional AI-assisted extraction could help identify relevant facts in unstructured documents.
-
-Such functionality would require careful validation of extracted values and their original source references.
-
-### 9.3 User Interface
-
-A graphical interface could make the review workflow more accessible to nontechnical users.
-
-Potential features include document upload, side-by-side evidence comparison, review queues, and export controls.
-
-### 9.4 Security and Storage
-
-A future implementation could introduce authenticated accounts, role-based permissions, secure database storage, and stronger audit controls.
-
-These capabilities would be necessary before considering the use of real confidential case information.
-
-### 9.5 Stakeholder Evaluation
-
-Future research should involve authorized legal intake professionals.
-
-Interviews and usability testing could examine existing discrepancy-review practices, workflow difficulties, and whether SourceVerify provides practical value.
-
-Any evaluation should use synthetic or explicitly authorized records.
-
-### 9.6 Expanded Testing
-
-Additional tests could evaluate larger document collections, more complex discrepancies, malformed inputs, performance, security, and the quality of live AI suggestions.
-
-These improvements would provide stronger evidence of reliability and usefulness.
+Priorities include PDF/Word ingestion with reliable citations to original pages, broader discrepancy examples, a graphical review interface, role-based access, secure storage and audit controls, additional stakeholder interviews, controlled usability testing, and carefully governed live AI evaluation. These are proposed improvements, not implemented features.
 
 ## 10. Conclusion
 
-SourceVerify demonstrates a requirements-driven approach to a specific legal-intake document review problem.
+SourceVerify demonstrates a bounded approach to a real document-review concern: conflicting or incomplete information should be visible, traceable, and reviewed by a person rather than silently accepted. Its modular Python implementation combines deterministic discrepancy detection, evidence references, human review, local persistence, JSON reporting, and optional AI follow-up suggestions.
 
-The project combines structured document processing, deterministic discrepancy detection, source traceability, human review, local persistence, and JSON reporting.
-
-An optional AI assistant extends the design by providing a mechanism for suggesting neutral follow-up questions without replacing human judgment.
-
-The completed prototype successfully processed two synthetic documents, analyzed six fields, identified three discrepancies requiring review, recorded three human decisions, and exported a structured report.
-
-All 45 automated tests passed.
-
-The project also demonstrates the importance of validating AI-assisted code, preserving evidence, documenting limitations, and keeping consequential decisions under human control.
-
-Although SourceVerify is not ready for production deployment, its implementation establishes a working foundation for further development and stakeholder evaluation.
+The recorded demonstration processed two synthetic documents, identified three findings among six fields, saved three human decisions, and exported a report. The documented automated suite passed 45 tests. A stakeholder interview strengthened the problem rationale while also highlighting the need for accuracy and confidentiality safeguards. The prototype establishes a testable foundation for future evaluation, not production readiness.
 
 ## 11. References and Project Evidence
 
-### 11.1 Industry Sources
+**Project repository:** Vandergrift, J. (2026). *SourceVerify*. https://github.com/Jakers2919/SourceVerify
 
-Holland & Knight LLP. Litigation and Dispute Resolution.
+**Secondary industry context:** Holland & Knight LLP. *Litigation and Dispute Resolution*. https://www.hklaw.com/en/services/practices/litigation-and-dispute-resolution/litigation-and-dispute-resolution
 
-https://www.hklaw.com/en/services/practices/litigation-and-dispute-resolution/litigation-and-dispute-resolution
+**Stakeholder research:** Anonymous practicing litigation attorney, phone interview, December 2, 2026. Paraphrased findings documented in `STAKEHOLDER_RESEARCH.md`. No employer affiliation or endorsement is implied.
 
-Holland & Knight LLP. James P. Chivilo — Professional Profile.
+**Supporting repository evidence:**
 
-https://www.hklaw.com/en/professionals/c/chivilo-james-p
+- `README.md` — Setup, workflow, and reproducible commands.
+- `REQUIREMENTS.md` — FR-01–FR-13, NFR-01–NFR-09, acceptance criteria, and traceability.
+- `ARCHITECTURE.md` — Components, design rationale, boundaries, and diagrams.
+- `STAKEHOLDER_RESEARCH.md` — Interview method, findings, and limitations.
+- `AI_DEVELOPMENT_LOG.md` — AI-assisted development and human verification.
+- `docs/TEST_RESULTS.md` — Automated tests, demonstration, and evidence limits.
+- `docs/SourceVerify_Architecture_Diagram.png` — Visual architecture diagram.
+- `src/` and `tests/` — Implementation and automated test suite.
 
-These sources provide professional context only. They do not represent endorsements or evaluations of SourceVerify.
-
-### 11.2 Project Repository
-
-Vandergrift, J. (2026). SourceVerify — GitHub Repository.
-
-https://github.com/Jakers2919/SourceVerify
-
-### 11.3 Supporting Project Documentation
-
-The following files provide additional implementation and validation evidence:
-
-- `README.md` — Project overview and execution instructions
-- `REQUIREMENTS.md` — Functional and nonfunctional requirements
-- `ARCHITECTURE.md` — Component design and system workflow
-- `STAKEHOLDER_RESEARCH.md` — Secondary research and evidence limitations
-- `AI_DEVELOPMENT_LOG.md` — AI-assisted development disclosure
-- `docs/TEST_RESULTS.md` — Testing and validation evidence
-- `tests/` — Automated Python test suite
-- `src/` — Application source code
-
-### 11.4 Reproduction Instructions
-
-From the SourceVerify project directory, execute the application using:
-
-`python3 -m src.main`
-
-Run the automated test suite using:
-
-`python3 -m unittest discover -s tests -v`
-
-The default workflow does not require an API key or external AI service.
-
-The supplied synthetic documents allow the discrepancy review process to be reproduced locally.
+**Reproduction:** From the repository root, run `python3 -m src.main` for the synthetic demonstration or `python3 -m unittest discover -s tests -v` for automated tests. The default workflow does not require a live AI service.
